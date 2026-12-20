@@ -209,13 +209,22 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 .bigbtn.corner { position: absolute; right: 14px; bottom: 14px; padding: 10px 18px 10px 14px; font-size: 15px; background: rgba(255,255,255,.95); color: var(--ink); box-shadow: 0 4px 18px rgba(0,0,0,.35); }
 .bigbtn.corner:hover { background: #fff; }
 .bigbtn.corner.ready { background: var(--red); color: #fff; }
-.gdone { display: flex; justify-content: center; margin-top: 12px; }
+.gdone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 28px; margin-top: 16px; }
 .gdone[hidden] { display: none; }
-.gdone .card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--soft); border: 1px solid var(--rule); }
-.gdone .card > b { font: 700 16px/1.2 var(--hd); color: var(--ink); }
-.gdone .card > span { font-size: 14px; color: var(--muted); }
-.gdone .card .bigbtn { padding: 8px 16px 8px 12px; font-size: 14px; }
-.gdone .card .bigbtn svg { width: 16px; height: 16px; }
+.sb { display: flex; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+.sb .st { position: relative; display: grid; justify-items: center; gap: 2px; padding: 10px 22px 12px; min-width: 104px; }
+.sb .st + .st { border-left: 1px solid var(--rule); }
+.sb .lb { font: 500 12px var(--tx); color: var(--muted); letter-spacing: .02em; }
+.sb b { font: 700 34px/1 var(--hd); color: var(--ink); font-variant-numeric: tabular-nums; }
+.sb .st.me b { color: var(--red); }
+.sb .best { position: absolute; top: -1px; right: -1px; font: 600 11px var(--tx); font-style: normal; color: #fff; background: #12A594; padding: 2px 7px; border-radius: 0 0 0 8px; }
+.sb .best[hidden] { display: none; }
+.hist { display: grid; gap: 6px; justify-items: start; }
+.hist .lb { font: 500 12px var(--tx); color: var(--muted); }
+.hist .dots { display: flex; flex-wrap: wrap; gap: 6px; max-width: 220px; }
+.hist .dots i { width: 14px; height: 14px; border-radius: 50%; display: block; }
+.hist .dots i.w { background: #12A594; } .hist .dots i.t { background: #B8BEC6; } .hist .dots i.l { background: var(--look); }
+.gbar.hide { display: none; }
 .gamebox.found .bigbtn.corner { display: none; }
 @media (max-width: 700px) { .gdone .card { border-radius: 14px; padding: 8px 12px; } }
 /* race: big step label on each picture, replay button in the middle when both are done */
@@ -275,7 +284,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
         <button class="bigbtn corner" id="gNew" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">New position</span><span data-l="zh">重來，換新位置</span></button>
 
       </div>
-      <div class="gdone" id="gDone" hidden><div class="card"><b id="gDoneT"></b><span id="gDoneS"></span><span id="gTally" class="tally"></span><button class="bigbtn" id="gAgain" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Play again</span><span data-l="zh">再玩一局</span></button></div></div>
+      <div class="gdone" id="gDone" hidden><div class="sb"><div class="st me"><span class="lb"><span data-l="en">You</span><span data-l="zh">你</span></span><b id="sbYou"></b><em class="best" hidden><span data-l="en">fastest</span><span data-l="zh">最快</span></em></div><div class="st"><span class="lb">PanoMem</span><b id="sbNet"></b><em class="best" hidden><span data-l="en">fastest</span><span data-l="zh">最快</span></em></div><div class="st"><span class="lb"><span data-l="en">Rule</span><span data-l="zh">人工規則</span></span><b id="sbRule"></b><em class="best" hidden><span data-l="en">fastest</span><span data-l="zh">最快</span></em></div></div><div class="hist"><span class="lb"><span data-l="en">Your record vs PanoMem</span><span data-l="zh">你對 PanoMem 的戰績</span></span><span class="dots" id="sbHist"></span></div><button class="bigbtn" id="gAgain" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Play again</span><span data-l="zh">再玩一局</span></button></div>
       <div class="gbar"><span id="gMsg"></span><span class="sc"><span><span data-l="en">You</span><span data-l="zh">你</span> <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span><span data-l="en">Rule</span><span data-l="zh">規則</span> <b id="gRule">–</b></span></span></div>
     </div>
   </section>
@@ -503,7 +512,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
       const n = Math.hypot(...v); pts.push([(Math.atan2(-v[1], v[0]) + Math.PI) / (2 * Math.PI), (Math.PI / 2 - Math.asin(v[2] / n)) / Math.PI]); };
     for (let t = 0; t <= Nn; t++) add(-TH + 2 * TH * t / Nn, TV); for (let t = 0; t <= Nn; t++) add(TH, TV - 2 * TV * t / Nn);
     for (let t = 0; t <= Nn; t++) add(TH - 2 * TH * t / Nn, -TV); for (let t = 0; t <= Nn; t++) add(-TH, -TV + 2 * TV * t / Nn); return pts; }
-  const G = {room: null, tape: null, seen: null, looks: [], found: -1, hover: null, meta: null, fadeNew: null, fadeT: 1, reveal: 0, path: 0, roll: 0, tally: {w: 0, t: 0, l: 0}};
+  const G = {room: null, tape: null, seen: null, looks: [], found: -1, hover: null, meta: null, fadeNew: null, fadeT: 1, reveal: 0, path: 0, roll: 0, hist: []};
   const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = src; });
   const maskOf = async src => { const im = await img(src), c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, GW, GH).data, m = new Uint8Array(GW * GH); for (let p = 0; p < GW * GH; p++) m[p] = d[p * 4] > 127 ? 1 : 0; return m; };
@@ -565,10 +574,13 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     $('#gRound').textContent = Lx(`round ${gRound}`, `第 ${gRound} 局`); $('#gNew').classList.toggle('ready', G.found >= 0);
     $('#gDone').hidden = G.found < 0; cv.parentElement.classList.toggle('found', G.found >= 0);
     const looks = n => Lx(n === 1 ? '1 look' : `${n} looks`, `${n} 眼`);
-    if (G.found >= 0 && !G.counted) { G.counted = true; G.found < G.meta.net ? G.tally.w++ : G.found === G.meta.net ? G.tally.t++ : G.tally.l++; }
-    if (G.found >= 0) { $('#gDoneT').textContent = Lx(`You: ${looks(G.found)}`, `你：${looks(G.found)}`);
-      $('#gTally').textContent = Lx(`vs PanoMem: ${G.tally.w} won · ${G.tally.t} tied · ${G.tally.l} lost`, `對 PanoMem：${G.tally.w} 勝 ${G.tally.t} 平 ${G.tally.l} 敗`);
-      $('#gDoneS').textContent = Lx(`PanoMem: ${looks(G.meta.net)} · rule: ${looks(G.meta.rule)}`, `PanoMem：${looks(G.meta.net)}　人工規則：${looks(G.meta.rule)}`); }
+    if (G.found >= 0 && !G.counted) { G.counted = true; G.hist.push(G.found < G.meta.net ? 'w' : G.found === G.meta.net ? 't' : 'l'); }
+    if (G.found >= 0) {
+      const v = [G.found, G.meta.net, G.meta.rule], lo = Math.min(...v);
+      ['#sbYou', '#sbNet', '#sbRule'].forEach((id, i) => { $(id).textContent = v[i]; $(id).parentElement.querySelector('.best').hidden = v[i] !== lo; });
+      $('#sbHist').innerHTML = G.hist.map(h => `<i class="${h}" title="${h === 'w' ? Lx('won', '勝') : h === 't' ? Lx('tie', '平') : Lx('lost', '敗')}"></i>`).join('');
+    }
+    $('.gbar').classList.toggle('hide', G.found >= 0);
     $('#gNet').textContent = G.found >= 0 ? G.meta.net : '?'; $('#gRule').textContent = G.found >= 0 ? G.meta.rule : '?';
     $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? Lx('Keep looking.', '繼續找。') : Lx('Where would you look first?', '你第一眼要看哪裡？'))
       : (G.found < G.meta.net ? Lx('Faster than PanoMem. Green: how PanoMem searched.', '比 PanoMem 快！綠框是 PanoMem 的找法。') : G.found === G.meta.net ? Lx('A tie with PanoMem. Green: how PanoMem searched.', '和 PanoMem 一樣快。綠框是 PanoMem 的找法。') : Lx('PanoMem was faster. Green: how PanoMem searched.', 'PanoMem 比你快。綠框是 PanoMem 的找法。'));
