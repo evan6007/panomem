@@ -139,6 +139,14 @@ tr.ours td { font-weight: 600; color: var(--red); }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .cap { font-size: 14px; color: var(--muted); margin: 10px 0 0; max-width: 80ch; }
 .fig { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--rule); }
+.cmp { position: relative; aspect-ratio: 2 / 0.7; user-select: none; touch-action: pan-y; cursor: ew-resize; }
+.cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.cmp-top { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
+.cmp-h { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); transform: translateX(-1px); }
+.cmp-h span { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.cmp-h span::before { content: "‹ ›"; position: absolute; inset: 0; display: grid; place-items: center; font: 600 15px var(--tx); color: var(--ink); letter-spacing: 2px; }
+.cmp-l, .cmp-r { position: absolute; top: 12px; padding: 4px 10px; border-radius: 6px; font: 500 12px var(--tx); color: #fff; background: rgba(10,13,18,.6); pointer-events: none; }
+.cmp-l { left: 12px; } .cmp-r { right: 12px; }
 .figs { display: grid; gap: 22px; }
 pre { margin: 0; background: var(--soft); border-radius: 12px; padding: 18px 20px; overflow-x: auto; font: 13px/1.6 var(--mono); color: var(--text); }
 footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-area-inset-right, 0px)) 48px max(24px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
@@ -153,7 +161,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     <div class="chips" role="group" aria-label="What to show">
       <button data-layer="tour" aria-pressed="true">Search</button>
       <button data-layer="mem" aria-pressed="false">Memory</button>
-      <button data-layer="draw0" aria-pressed="false">Completion</button>
+      <button data-layer="comp" aria-pressed="false">Completion</button>
       <button data-layer="pmap" aria-pressed="false">Target map</button>
     </div>
     <div class="readout"><span id="hstep">look 0</span><span class="dots" id="hdots"></span><button id="hplay" type="button" aria-label="Pause the tour">❚❚</button></div>
@@ -243,7 +251,14 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
 
   <section id="method">
     <div class="sh"><span class="n">05</span><h2>How it works</h2></div>
+    <p class="lede">Drag the divider: what the robot has seen after three looks, and the full room PanoMem draws from it in one network call.</p>
     <div class="body figs">
+      <div class="cmp media" id="cmp" aria-label="Comparison of the robot memory and the PanoMem completion">
+        <img src="media/c_comp_3.jpg" alt="PanoMem completion">
+        <div class="cmp-top" id="cmpTop"><img src="media/c_mem_3.jpg" alt="Robot memory"></div>
+        <div class="cmp-h" id="cmpH" role="slider" tabindex="0" aria-label="Divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+        <span class="cmp-l">seen by the robot</span><span class="cmp-r">completed by PanoMem (mean of 8 draws)</span>
+      </div>
       <img class="fig" src="media/fig_flow.jpg" alt="Design flow: memory construction, one-step generation, look selection">
       <img class="fig" src="media/fig_arch.jpg" alt="Network architecture">
     </div>
@@ -341,7 +356,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   // the camera follows each look, but never tilts further down than 35 degrees (nadir views are distorted)
   const OFF_U = innerWidth > 700 ? -0.022 : 0, OFF_V = 0.022;   // frame the look right of and above the title block
   const go = s => { step = s; show(); const [u, v] = V.looks[s]; aim(u + OFF_U, Math.min(v, 0.5 + 35 / 180) + OFF_V); };
-  V.steps.forEach(s => ['mem', 'draw0', 'pmap'].forEach(l => tex(`media/v_${l}_${s}.jpg`))); tex('media/v_true.jpg'); tex('media/v_true_plain.jpg'); V.steps.forEach(s => tex(`media/v_seen_${s}.png`));
+  V.steps.forEach(s => ['mem', 'comp', 'pmap'].forEach(l => tex(`media/v_${l}_${s}.jpg`))); tex('media/v_true.jpg'); tex('media/v_true_plain.jpg'); V.steps.forEach(s => tex(`media/v_seen_${s}.png`));
   function size() {
     const w = hero.clientWidth, h = hero.clientHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -484,6 +499,16 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   $$('[data-chart]').forEach(b => b.addEventListener('click', () => { chart = b.dataset.chart; press('[data-chart]', b); draw(); }));
   $$('[data-cam]').forEach(b => b.addEventListener('click', () => { camK = b.dataset.cam; press('[data-cam]', b); draw(); }));
   draw();
+
+  // ================= compare slider =================
+  { const box = $('#cmp'), top = $('#cmpTop'), h = $('#cmpH'); let on = false;
+    const set = f => { f = Math.max(0, Math.min(1, f)); top.style.clipPath = `inset(0 ${(1 - f) * 100}% 0 0)`; h.style.left = (f * 100) + '%'; h.setAttribute('aria-valuenow', Math.round(f * 100)); };
+    const at = e => { const b = box.getBoundingClientRect(); set((e.clientX - b.left) / b.width); };
+    box.addEventListener('pointerdown', e => { on = true; box.setPointerCapture(e.pointerId); at(e); });
+    box.addEventListener('pointermove', e => { if (on) at(e); });
+    box.addEventListener('pointerup', () => on = false); box.addEventListener('pointercancel', () => on = false);
+    h.addEventListener('keydown', e => { const v = +h.getAttribute('aria-valuenow') / 100; if (e.key === 'ArrowLeft') set(v - .05); if (e.key === 'ArrowRight') set(v + .05); });
+    set(0.5); }
 
   $('#copyBib').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('#bib').textContent); $('#copied').textContent = 'Copied'; }
