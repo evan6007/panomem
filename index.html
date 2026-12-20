@@ -151,6 +151,22 @@ tr.ours td { font-weight: 600; color: var(--red); }
 pre { margin: 0; background: var(--soft); border-radius: 12px; padding: 18px 20px; overflow-x: auto; font: 13px/1.6 var(--mono); color: var(--text); }
 footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-area-inset-right, 0px)) 48px max(24px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .chart .ln { stroke-dashoffset: 0; } }
+/* floating section index (wide screens): appears after the hero, marks the section in view */
+.toc { position: fixed; left: max(28px, calc((100vw - 1120px) / 2 - 236px)); top: 50%; transform: translate(-8px, -50%); width: 176px; z-index: 20;
+  opacity: 0; pointer-events: none; transition: opacity .35s ease, transform .35s ease; display: none; }
+.toc.on { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+.toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
+.toc a { display: grid; grid-template-columns: 26px 1fr; align-items: baseline; padding: 6px 0 6px 14px; margin-left: -1px; border-left: 2px solid transparent;
+  color: var(--muted); text-decoration: none; font: 500 14px/1.35 var(--tx); transition: color .2s, border-color .2s; }
+.toc a span { font: 500 11px var(--mono); color: #A3A9B1; }
+.toc a:hover { color: var(--ink); }
+.toc a[aria-current="true"] { color: var(--ink); border-left-color: var(--ink); }
+.toc a[aria-current="true"] span { color: var(--red); }
+.toc .tt { font: 700 15px var(--hd); color: var(--ink); margin: 0 0 12px 15px; letter-spacing: -.01em; }
+@media (min-width: 1280px) {
+  .toc { display: block; }
+  main, footer { margin-left: max(236px, calc((100vw - 1120px) / 2)); margin-right: auto; max-width: min(1120px, calc(100vw - 268px)); }
+}
 </style>
 
 </head>
@@ -178,6 +194,18 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   <div class="drag">drag to look around</div>
 </div>
 
+<nav class="toc" id="toc" aria-label="Sections">
+  <div class="tt">PanoMem</div>
+  <ol>
+    <li><a href="#overview"><span>01</span>Overview</a></li>
+    <li><a href="#try"><span>02</span>Try the search</a></li>
+    <li><a href="#race"><span>03</span>Against a rule</a></li>
+    <li><a href="#results"><span>04</span>Results</a></li>
+    <li><a href="#method"><span>05</span>How it works</a></li>
+    <li><a href="#why"><span>06</span>Why it works</a></li>
+    <li><a href="#bibtex"><span>07</span>Citation</a></li>
+  </ol>
+</nav>
 <main>
   <section id="overview">
     <div class="sh"><span class="n">01</span><h2>A memory the arm can afford to query every look</h2></div>
@@ -290,6 +318,20 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
 <footer><span>Department of Mechanical and Electro-Mechanical Engineering, Tamkang University, Taiwan</span><span>All scenes are rendered from the paper's test set.</span></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// section index: show after the hero, highlight the section nearest the top third of the window
+(function () {
+  const toc = document.getElementById('toc'), hero = document.getElementById('hero');
+  const links = [...toc.querySelectorAll('a')], secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  function upd() {
+    toc.classList.toggle('on', hero.getBoundingClientRect().bottom < innerHeight * 0.35);
+    const y = innerHeight * 0.33; let cur = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= y) cur = i; });
+    links.forEach((a, i) => a.setAttribute('aria-current', i === cur ? 'true' : 'false'));
+  }
+  addEventListener('scroll', upd, {passive: true}); addEventListener('resize', upd); upd();
+})();
+</script>
 <script>
 (async function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
