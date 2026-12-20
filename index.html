@@ -209,9 +209,9 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 .bigbtn.corner { position: absolute; right: 14px; bottom: 14px; padding: 10px 18px 10px 14px; font-size: 15px; background: rgba(255,255,255,.95); color: var(--ink); box-shadow: 0 4px 18px rgba(0,0,0,.35); }
 .bigbtn.corner:hover { background: #fff; }
 .bigbtn.corner.ready { background: var(--red); color: #fff; }
-.gdone { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); }
+.gdone { display: flex; justify-content: center; margin-top: 12px; }
 .gdone[hidden] { display: none; }
-.gdone .card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: rgba(255,255,255,.95); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.gdone .card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 8px 8px 8px 18px; border-radius: 999px; background: var(--soft); border: 1px solid var(--rule); }
 .gdone .card > b { font: 700 16px/1.2 var(--hd); color: var(--ink); }
 .gdone .card > span { font-size: 14px; color: var(--muted); }
 .gdone .card .bigbtn { padding: 8px 16px 8px 12px; font-size: 14px; }
@@ -225,6 +225,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 .rreplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
 .rreplay[hidden] { display: none; }
 .tl { opacity: .75; }
+.gdone .card > .tally { font: 600 13px var(--mono); color: var(--red); }
 </style>
 </head>
 <body>
@@ -267,13 +268,14 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 <main>
   <section id="try">
     <div class="sh"><span class="n">01</span><h2><span data-l="en">How fast can you find the tape?</span><span data-l="zh">你多快能找到膠帶？</span></h2></div>
-    <p class="lede"><span data-l="en">A wrist camera sees only a small part of the room at a time. You get the same narrow camera and the same first look as the robot: click to point it, dark parts are not seen yet. Every round hides the tape somewhere else.</span><span data-l="zh">手腕上的相機一次只看得到房間的一小塊。你拿到和機器人一樣的窄視角相機、一樣的第一眼：點一下畫面，相機就轉過去，暗的地方是還沒看過的。每一局膠帶都藏在不同的位置。</span></p>
+    <p class="lede"><span data-l="en">A wrist camera sees only a small part of the room at a time. You get the same narrow camera as the robot: click to point it, dark parts are not seen yet. Every round hides the tape somewhere else.</span><span data-l="zh">手腕上的相機一次只看得到房間的一小塊。你拿到和機器人一樣的窄視角相機：點一下畫面，相機就轉過去，暗的地方是還沒看過的。每一局膠帶都藏在不同的位置。</span></p>
     <div class="body">
       <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas>
         <span class="ground" id="gRound"></span>
         <button class="bigbtn corner" id="gNew" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">New position</span><span data-l="zh">重來，換新位置</span></button>
-        <div class="gdone" id="gDone" hidden><div class="card"><b id="gDoneT"></b><span id="gDoneS"></span><button class="bigbtn" id="gAgain" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Play again</span><span data-l="zh">再玩一局</span></button></div></div>
+
       </div>
+      <div class="gdone" id="gDone" hidden><div class="card"><b id="gDoneT"></b><span id="gDoneS"></span><span id="gTally" class="tally"></span><button class="bigbtn" id="gAgain" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Play again</span><span data-l="zh">再玩一局</span></button></div></div>
       <div class="gbar"><span id="gMsg"></span><span class="sc"><span><span data-l="en">You</span><span data-l="zh">你</span> <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span><span data-l="en">Rule</span><span data-l="zh">規則</span> <b id="gRule">–</b></span></span></div>
     </div>
   </section>
@@ -501,7 +503,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
       const n = Math.hypot(...v); pts.push([(Math.atan2(-v[1], v[0]) + Math.PI) / (2 * Math.PI), (Math.PI / 2 - Math.asin(v[2] / n)) / Math.PI]); };
     for (let t = 0; t <= Nn; t++) add(-TH + 2 * TH * t / Nn, TV); for (let t = 0; t <= Nn; t++) add(TH, TV - 2 * TV * t / Nn);
     for (let t = 0; t <= Nn; t++) add(TH - 2 * TH * t / Nn, -TV); for (let t = 0; t <= Nn; t++) add(-TH, -TV + 2 * TV * t / Nn); return pts; }
-  const G = {room: null, tape: null, first: null, seen: null, looks: [], found: -1, hover: null, meta: null, reveal: 1};
+  const G = {room: null, tape: null, seen: null, looks: [], found: -1, hover: null, meta: null, fadeNew: null, fadeT: 1, reveal: 0, path: 0, roll: 0, tally: {w: 0, t: 0, l: 0}};
   const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = src; });
   const maskOf = async src => { const im = await img(src), c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, GW, GH).data, m = new Uint8Array(GW * GH); for (let p = 0; p < GW * GH; p++) m[p] = d[p * 4] > 127 ? 1 : 0; return m; };
@@ -511,19 +513,12 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
   async function gLoad(g, r) {
     const im = await img(`media/g_${g.id}_room.jpg`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
     const x = Math.round(r / GW * im.width), cg = c.getContext('2d'); cg.drawImage(im, x, 0); cg.drawImage(im, x - im.width, 0);
-    G.room = c; G.tape = rollMask(await maskOf(`media/g_${g.id}_tape.png`), r); G.first = rollMask(await maskOf(`media/g_${g.id}_first.png`), r);
-    G.meta = {net: g.net, rule: g.rule}; gReset(); }
+    G.room = c; G.tape = rollMask(await maskOf(`media/g_${g.id}_tape.png`), r); G.roll = r;
+    // everyone gets a first look: PanoMem and the rule counted from their own first look, the player from the first click
+    G.meta = {net: g.net + 1, rule: g.rule + 1, nl: g.nl.map(([u, v]) => [(u + r / GW) % 1, v])}; gReset(); }
   async function gNew() { const pool = GAMES.filter(g => g.id !== gCur), g = pool[Math.floor(Math.random() * pool.length)]; gCur = g.id; gRound++;
     $('#gNew').classList.remove('ready'); await gLoad(g, Math.floor(Math.random() * GW)); }
-  function firstLook() {
-    let x = 0, y = 0, z = 0;
-    for (let p = 0, k = 0; p < GW * GH; p++, k += 3) if (G.first[p]) { const w = Math.sqrt(1 - D3[k + 2] * D3[k + 2]); x += D3[k] * w; y += D3[k + 1] * w; z += D3[k + 2] * w; }
-    const n = Math.hypot(x, y, z) || 1; x /= n; y /= n; z /= n;
-    G.firstPts = outline(basis(Math.atan2(-y, x), Math.asin(z)));
-    const us = G.firstPts.map(q => q[0]), vs = G.firstPts.map(q => q[1]);
-    G.firstLbl = [G.firstPts[0][0], Math.min(...vs)];
-  }
-  function gReset() { G.seen = G.first.slice(); G.looks = []; G.found = -1; G.hover = null; firstLook(); gDraw(); gText(); }
+  function gReset() { G.counted = false; G.seen = new Uint8Array(GW * GH); G.looks = []; G.found = -1; G.hover = null; G.fadeNew = null; G.fadeT = 1; G.reveal = 0; G.path = 0; gDraw(); gText(); }
   function gSize() { const s = Math.min(2, devicePixelRatio); cv.width = Math.round(cv.clientWidth * s); cv.height = Math.round(cv.clientHeight * s); gDraw(); }
   const hatch = document.createElement('canvas');
   function gDraw() {
@@ -540,22 +535,27 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
       ['+60°', '+30°', '0°', '-30°', '-60°'].forEach((t, k) => h.fillText(t, 6 * sc, (k + 1) / 6 * H - 5 * sc)); }
     cx.drawImage(hatch, 0, 0);
     const mc = document.createElement('canvas'); mc.width = GW; mc.height = GH; const mg = mc.getContext('2d'), id = mg.createImageData(GW, GH);
-    for (let p = 0; p < GW * GH; p++) id.data[p * 4 + 3] = G.seen[p] ? 255 : 0; mg.putImageData(id, 0, 0);
+    const fa = Math.round(255 * G.fadeT), rv = Math.round(255 * 0.42 * G.reveal);
+    for (let p = 0; p < GW * GH; p++) id.data[p * 4 + 3] = G.seen[p] ? (G.fadeNew && G.fadeNew[p] ? Math.max(fa, rv) : 255) : rv;
+    mg.putImageData(id, 0, 0);
     const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const lg = lay.getContext('2d');
     lg.drawImage(G.room, 0, 0, W, H); lg.globalCompositeOperation = 'destination-in'; lg.imageSmoothingQuality = 'high'; lg.filter = `blur(${(2.2 * sc).toFixed(1)}px)`; lg.drawImage(mc, 0, 0, W, H); lg.filter = 'none'; cx.drawImage(lay, 0, 0);
     const poly = (pts, col, w, dash) => { cx.strokeStyle = col; cx.lineWidth = w; cx.lineJoin = 'round'; cx.setLineDash(dash || []); cx.beginPath();
       pts.forEach(([u, v], k) => { const x = u * W, y = v * H; if (!k || Math.abs(u - pts[k - 1][0]) > .5) cx.moveTo(x, y); else cx.lineTo(x, y); }); cx.stroke(); cx.setLineDash([]); };
-    if (G.firstPts) { poly(G.firstPts, 'rgba(255,255,255,.95)', 2.6 * sc);
-      const t = Lx('first look', '第一眼'); cx.font = `600 ${14 * sc}px Inter, "Noto Sans TC", sans-serif`; cx.textAlign = 'left'; cx.textBaseline = 'bottom';
-      const lx = G.firstLbl[0] * W, ly = Math.max(G.firstLbl[1] * H - 6 * sc, 20 * sc), tw = cx.measureText(t).width;
-      cx.fillStyle = 'rgba(255,255,255,.95)'; cx.fillRect(lx - 1, ly - 20 * sc, tw + 14 * sc, 22 * sc); cx.fillStyle = '#111418'; cx.fillText(t, lx + 6 * sc, ly - 1 * sc); }
-    if (!G.looks.length && G.found < 0) { const t = Lx('Click anywhere to look there', '點畫面任何地方，相機就轉過去看');
+    if (!G.looks.length && G.found < 0) { const t = Lx('The tape is somewhere in this room. Click anywhere to look there.', '膠帶就在這個房間的某處。點畫面任何地方，相機就轉過去看。');
       cx.font = `600 ${17 * sc}px Inter, "Noto Sans TC", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const tw = cx.measureText(t).width;
       cx.fillStyle = 'rgba(255,255,255,.1)'; cx.beginPath(); cx.roundRect(W / 2 - tw / 2 - 20 * sc, H * 0.2 - 22 * sc, tw + 40 * sc, 44 * sc, 22 * sc); cx.fill();
       cx.fillStyle = 'rgba(255,255,255,.88)'; cx.fillText(t, W / 2, H * 0.2); }
     G.looks.forEach((L, k) => poly(L.pts, k === G.looks.length - 1 ? LOOK : 'rgba(255,255,255,.75)', 3 * sc));
     G.looks.forEach((L, k) => { const x = L.c[0] * W, y = L.c[1] * H, r = 13 * sc; cx.fillStyle = '#fff'; cx.strokeStyle = LOOK; cx.lineWidth = 2.5 * sc;
       cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = LOOK; cx.font = `600 ${13 * sc}px JetBrains Mono, monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(k + 1, x, y + sc); });
+    if (G.path > 0) {           // PanoMem's looks on the same room, drawn one by one after the find
+      const NL = G.meta.nl, k = Math.min(NL.length, Math.floor(G.path));
+      for (let j = 0; j < k; j++) { const pts = outline(bOf(NL[j])); poly(pts, '#2DBEA0', 3.2 * sc, [10 * sc, 6 * sc]);
+        const x = NL[j][0] * W, y = Math.max(0.05, Math.min(0.95, NL[j][1])) * H, r = 13 * sc; cx.fillStyle = '#2DBEA0'; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+        cx.fillStyle = '#062B24'; cx.font = `700 ${13 * sc}px JetBrains Mono, monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(j + 1, x, y + sc); }
+      if (k > 0) { const t = Lx('PanoMem', 'PanoMem 的找法'); cx.font = `600 ${14 * sc}px Inter, "Noto Sans TC", sans-serif`; cx.textAlign = 'left'; cx.textBaseline = 'top';
+        const tw = cx.measureText(t).width; cx.fillStyle = '#2DBEA0'; cx.fillRect(W - tw - 40 * sc, 12 * sc, tw + 26 * sc, 26 * sc); cx.fillStyle = '#062B24'; cx.fillText(t, W - tw - 27 * sc, 17 * sc); } }
     if (G.found >= 0) { let a = GW, b = 0, c = GH, d = 0; for (let p = 0; p < GW * GH; p++) if (G.tape[p]) { const i = p / GW | 0, j = p % GW; a = Math.min(a, j); b = Math.max(b, j); c = Math.min(c, i); d = Math.max(d, i); }
       cx.strokeStyle = '#F5B301'; cx.lineWidth = 4 * sc; cx.strokeRect((a - 3) / GW * W, (c - 3) / GH * H, (b - a + 7) / GW * W, (d - c + 7) / GH * H); }
     if (G.hover && G.found < 0) poly(G.hover, 'rgba(255,255,255,.9)', 2.2 * sc, [9 * sc, 7 * sc]);
@@ -565,20 +565,31 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     $('#gRound').textContent = Lx(`round ${gRound}`, `第 ${gRound} 局`); $('#gNew').classList.toggle('ready', G.found >= 0);
     $('#gDone').hidden = G.found < 0; cv.parentElement.classList.toggle('found', G.found >= 0);
     const looks = n => Lx(n === 1 ? '1 look' : `${n} looks`, `${n} 眼`);
+    if (G.found >= 0 && !G.counted) { G.counted = true; G.found < G.meta.net ? G.tally.w++ : G.found === G.meta.net ? G.tally.t++ : G.tally.l++; }
     if (G.found >= 0) { $('#gDoneT').textContent = Lx(`You: ${looks(G.found)}`, `你：${looks(G.found)}`);
+      $('#gTally').textContent = Lx(`vs PanoMem: ${G.tally.w} won · ${G.tally.t} tied · ${G.tally.l} lost`, `對 PanoMem：${G.tally.w} 勝 ${G.tally.t} 平 ${G.tally.l} 敗`);
       $('#gDoneS').textContent = Lx(`PanoMem: ${looks(G.meta.net)} · rule: ${looks(G.meta.rule)}`, `PanoMem：${looks(G.meta.net)}　人工規則：${looks(G.meta.rule)}`); }
     $('#gNet').textContent = G.found >= 0 ? G.meta.net : '?'; $('#gRule').textContent = G.found >= 0 ? G.meta.rule : '?';
-    $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? Lx('Keep looking.', '繼續找。') : Lx('The first look shows no tape. Where next?', '第一眼沒看到膠帶，下一眼要看哪裡？'))
-      : (G.found < G.meta.net ? Lx('Found it, and faster than PanoMem. Try a new position.', '找到了，而且比 PanoMem 快。換個位置再來一局。') : G.found === G.meta.net ? Lx('Found it, a tie with PanoMem. Try a new position.', '找到了，和 PanoMem 一樣快。換個位置再來一局。') : Lx('Found it. PanoMem was faster. Try a new position.', '找到了，不過 PanoMem 比你快。換個位置再來一局。'));
+    $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? Lx('Keep looking.', '繼續找。') : Lx('Where would you look first?', '你第一眼要看哪裡？'))
+      : (G.found < G.meta.net ? Lx('Faster than PanoMem. Green: how PanoMem searched.', '比 PanoMem 快！綠框是 PanoMem 的找法。') : G.found === G.meta.net ? Lx('A tie with PanoMem. Green: how PanoMem searched.', '和 PanoMem 一樣快。綠框是 PanoMem 的找法。') : Lx('PanoMem was faster. Green: how PanoMem searched.', 'PanoMem 比你快。綠框是 PanoMem 的找法。'));
   }
   const uvOf = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
   const bOf = ([u, v]) => basis(u * 2 * Math.PI - Math.PI, Math.max(-80, Math.min(65, 90 - v * 180)) * Math.PI / 180);
   cv.addEventListener('pointermove', e => { if (G.found >= 0) return; G.hover = outline(bOf(uvOf(e))); gDraw(); });
   cv.addEventListener('pointerleave', () => { G.hover = null; gDraw(); });
-  cv.addEventListener('click', e => { if (G.found >= 0 || !G.room) return; const b = bOf(uvOf(e)), m = footprint(b);
+  function animate() {
+    const t0 = performance.now(), found = G.found >= 0;
+    (function step(now) {
+      const t = (now - t0) / 1000; G.fadeT = reduce ? 1 : Math.min(1, t / 0.45);
+      if (found) { G.reveal = reduce ? 1 : Math.min(1, Math.max(0, (t - 0.5) / 0.9)); G.path = reduce ? 99 : Math.max(0, (t - 1.2) / 0.55); }
+      gDraw(); if (G.fadeT < 1 || (found && G.path < G.meta.nl.length + 1)) requestAnimationFrame(step);
+    })(t0);
+  }
+  cv.addEventListener('click', e => { if (G.found >= 0 || !G.room) return; G.seen0 = G.seen.slice(); const b = bOf(uvOf(e)), m = footprint(b);
     let hit = 0, tot = 0; for (let p = 0; p < GW * GH; p++) { if (G.tape[p]) { tot++; if (m[p]) hit++; } if (m[p]) G.seen[p] = 1; }
     const pts = outline(b); G.looks.push({pts, c: [pts[24][0], Math.max(0.05, Math.min(0.95, pts[24][1]))]});
-    if (hit >= Math.min(3, tot)) G.found = G.looks.length; G.hover = null; gDraw(); gText(); });
+    const fresh = new Uint8Array(GW * GH); for (let p = 0; p < GW * GH; p++) if (m[p] && !G.seen0[p]) fresh[p] = 1;
+    if (hit >= Math.min(3, tot)) G.found = G.looks.length; G.hover = null; G.fadeNew = fresh; gText(); animate(); });
   $('#gNew').addEventListener('click', gNew); $('#gAgain').addEventListener('click', gNew);
   new ResizeObserver(gSize).observe(cv); await gNew(); gSize();
 
