@@ -8,390 +8,421 @@
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>PanoMem</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+TC:wght@600&display=swap">
+<meta property="og:title" content="PanoMem: one-step generative panoramic memory">
+<meta property="og:description" content="A wrist camera sees 4–12% of the room at once. PanoMem remembers every look and decides where to look next.">
+<meta property="og:image" content="https://evan6007.github.io/panomem/media/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Academic project page in the style of common robotics project pages: light ground, one family (Inter),
-   centred title block, numbered sections divided by hairlines, media full width, key results in dark red. */
+/* Layout: a full-bleed live 360-degree hero (the robot searching on its own), then a white academic page:
+   numbered sections, hairlines, wide media. Type: Inter Tight for headings, Inter for text, JetBrains Mono for readouts. */
 :root {
-  --bg: #FFFFFF; --ink: #333333; --text: #4D4D4D; --muted: #6B6B6B; --rule: #E3E3E3; --hl: #B3261E;
-  --card: #FFFFFF; --sel: #333333; --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --bg: #FFFFFF; --ink: #111418; --text: #3E4650; --muted: #6E7781; --rule: #E7E9EC; --soft: #F5F6F8;
+  --red: #C8102E; --look: #E5484D; --rule-c: #2B6CE5; --teal: #12A594; --gold: #F5B301; --night: #0A0D12;
+  --hd: "Inter Tight", "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --tx: "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   color-scheme: light;
 }
-body { background: var(--bg); color: var(--ink); font: 17px/1.6 var(--font); }
-main { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 48px 80px; }
-.title { text-align: center; display: grid; gap: 14px; justify-items: center; padding-bottom: 8px; }
-h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.15; font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
-.authors { font-size: 17px; }
-.authors a, .authors span { color: var(--ink); text-decoration: none; }
-.authors sup, .affils sup { font-size: 11px; color: var(--muted); }
-.affils { font-size: 14px; color: var(--muted); }
-.logos { display: flex; justify-content: center; padding: 10px 0 4px; }
-.logos { align-items: center; gap: 12px; }
-.logos img { height: 64px; width: auto; }
-.uni { display: grid; text-align: left; line-height: 1.2; font-size: 15px; color: var(--ink); }
-.uni .zh { font: 600 20px "Noto Serif TC", "DFKai-SB", "KaiTi", serif; letter-spacing: .12em; color: #A6192E; }
-.links { display: flex; gap: 22px; justify-content: center; font-size: 16px; }
-.links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.links span { color: var(--muted); }
-.media { width: 100%; border-radius: 6px; overflow: hidden; background: #ECECEC; }
-.caption { font-size: 15px; color: var(--muted); margin: 10px 0 0; max-width: 820px; }
-section { border-top: 1px solid var(--rule); padding-top: 32px; margin-top: 40px; }
-h2 { font-size: 27px; font-weight: 700; margin: 0 0 14px; line-height: 1.25; }
-h2 .n { color: #A0A0A0; font-weight: 500; margin-right: 8px; }
-h3 { font-size: 19px; font-weight: 600; margin: 22px 0 8px; }
-p { margin: 0 0 14px; max-width: 760px; color: var(--text); }
-b { color: var(--ink); font-weight: 600; }
-.hl { color: var(--hl); font-weight: 600; }
-ul { margin: 0 0 14px; padding-left: 22px; max-width: 760px; color: var(--text); }
-li { margin: 4px 0; }
-/* thumbnail selector (like a task picker) */
-.thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
-.thumb { border: 2px solid transparent; border-radius: 6px; background: none; padding: 0; cursor: pointer; text-align: left; font: inherit; color: var(--muted); }
-.thumb img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 4px; display: block; }
-.thumb span { display: block; font-size: 13px; padding: 4px 2px 0; }
-.thumb[aria-pressed="true"] { border-color: var(--sel); }
-.thumb[aria-pressed="true"] span { color: var(--ink); font-weight: 500; }
-.thumbs.two { grid-template-columns: repeat(2, minmax(0, 220px)); }
-/* mode buttons */
-.modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.modes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.modes.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.modes button { background: var(--card); border: 1px solid #D6D6D6; border-radius: 6px; padding: 12px 8px; font: 400 14px var(--font); color: var(--ink); cursor: pointer; }
-.modes button[aria-pressed="true"] { border: 2px solid var(--sel); padding: 11px 7px; }
-@media (max-width: 640px) { .modes, .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* timeline */
-.timeline { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.timeline button.play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #CFCFCF; background: var(--card); cursor: pointer; display: grid; place-items: center; padding: 0; color: var(--ink); }
-.timeline input { flex: 1; min-width: 0; accent-color: var(--ink); }
-.timeline .t { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
-button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
-/* 360 viewer */
-.viewer { position: relative; aspect-ratio: 16 / 8; cursor: grab; touch-action: none; }
-.viewer canvas { width: 100% !important; height: 100% !important; display: block; }
-.frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.95); pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,.12); }
-.frame span { position: absolute; left: 0; top: -22px; color: #fff; font: 500 12px var(--font); text-shadow: 0 1px 2px rgba(0,0,0,.7); white-space: nowrap; }
-.drag { position: absolute; right: 12px; bottom: 10px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.7); pointer-events: none; }
-.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
-.key i { display: inline-block; width: 20px; height: 11px; margin-right: 6px; vertical-align: -1px; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.65 var(--tx); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--look); outline-offset: 3px; }
+
+/* ---------------- hero ---------------- */
+.hero { position: relative; height: clamp(560px, 86vh, 900px); background: var(--night); overflow: hidden; color: #fff; }
+.hero canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; cursor: grab; touch-action: none; }
+.hero .shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(10,13,18,.45) 0%, rgba(10,13,18,0) 18%, rgba(10,13,18,0) 42%, rgba(10,13,18,.72) 70%, rgba(10,13,18,.94) 100%),
+              radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%); }
+.vf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); pointer-events: none; transition: filter .3s; }
+.vf i { position: absolute; width: 22px; height: 22px; border: 2px solid rgba(255,255,255,.92); }
+.vf i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.vf i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.vf i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.vf i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.vf .lbl { position: absolute; left: 0; top: -26px; font: 500 12px var(--mono); letter-spacing: .02em; color: rgba(255,255,255,.9); white-space: nowrap; }
+.vf.found i { border-color: var(--gold); }
+.vf.found .lbl { color: var(--gold); }
+.hud { position: absolute; top: max(18px, env(safe-area-inset-top, 0px)); right: max(18px, env(safe-area-inset-right, 0px)); display: grid; justify-items: end; gap: 10px; }
+.chips { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(12,15,20,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); }
+.chips button { border: 0; background: transparent; color: rgba(255,255,255,.72); padding: 6px 11px; border-radius: 7px; font: 500 13px var(--tx); cursor: pointer; }
+.chips button[aria-pressed="true"] { background: rgba(255,255,255,.95); color: var(--night); }
+.readout { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 10px; background: rgba(12,15,20,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); font: 500 13px var(--mono); }
+.dots { display: flex; gap: 5px; }
+.dots b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.25); display: block; }
+.dots b.on { background: var(--look); }
+.dots b.hit { background: var(--gold); }
+.readout button { border: 0; background: none; color: #fff; cursor: pointer; padding: 0 2px; font: 500 13px var(--mono); }
+.htxt { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 max(24px, env(safe-area-inset-right, 0px)) 34px max(24px, env(safe-area-inset-left, 0px)); }
+.htxt .in { max-width: 1120px; margin: 0 auto; display: grid; gap: 14px; }
+.kicker { font: 500 14px var(--tx); color: rgba(255,255,255,.72); }
+.hero h1 { margin: 0; font: 700 clamp(40px, 6vw, 76px)/1 var(--hd); letter-spacing: -0.035em; text-shadow: 0 2px 24px rgba(0,0,0,.35); }
+.hero .sub { font: 500 clamp(17px, 1.9vw, 23px)/1.3 var(--hd); color: rgba(255,255,255,.86); max-width: 40ch; text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; font-size: 16px; color: rgba(255,255,255,.9); }
+.who sup { font-size: 10px; color: rgba(255,255,255,.6); }
+.aff { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.75); font-size: 14px; }
+.aff img { width: 34px; height: 34px; border-radius: 50%; background: #fff; padding: 2px; }
+.hlinks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.hlinks a, .hlinks span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 14px var(--tx); text-decoration: none; }
+.hlinks a { background: #fff; color: var(--night); }
+.hlinks span { border: 1px solid rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
+.drag { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: 12px var(--tx); color: rgba(255,255,255,.5); pointer-events: none; }
+@media (max-width: 700px) { .hud { left: 12px; right: 12px; justify-items: stretch; } .chips { overflow-x: auto; } .vf { top: 40%; } }
+
+/* ---------------- page ---------------- */
+main { max-width: 1120px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); padding-block: 8px 96px; }
+section { padding-top: 64px; }
+section + section { border-top: 1px solid var(--rule); margin-top: 64px; }
+.sh { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: baseline; margin-bottom: 18px; }
+.sh .n { font: 500 15px var(--mono); color: var(--muted); }
+h2 { margin: 0; font: 700 clamp(26px, 3vw, 34px)/1.15 var(--hd); letter-spacing: -0.02em; text-wrap: balance; }
+.lede { margin: 0 0 22px 56px; max-width: 64ch; color: var(--text); font-size: 18px; }
+.body { margin-left: 56px; }
+@media (max-width: 700px) { .sh { grid-template-columns: 40px minmax(0, 1fr); } .lede, .body { margin-left: 0; } }
+.hl { color: var(--red); font-weight: 600; }
+/* results strip */
+.strip3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.strip3 div { padding: 22px 22px 22px 0; display: grid; gap: 6px; }
+.strip3 div + div { padding-left: 22px; border-left: 1px solid var(--rule); }
+.strip3 b { font: 600 clamp(30px, 4vw, 44px)/1 var(--hd); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.strip3 span { font-size: 14px; color: var(--muted); }
+@media (max-width: 700px) { .strip3 { grid-template-columns: minmax(0, 1fr); } .strip3 div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); } }
+.pts { margin: 22px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+.pts li h3 { margin: 0 0 6px; font: 600 17px var(--hd); }
+.pts li p { margin: 0; color: var(--text); font-size: 15px; }
+@media (max-width: 800px) { .pts { grid-template-columns: minmax(0, 1fr); } }
+/* pickers and timelines */
+.pick { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.pick button { display: flex; align-items: center; gap: 10px; border: 1px solid var(--rule); background: #fff; border-radius: 10px; padding: 5px 14px 5px 5px; cursor: pointer; color: var(--text); font-size: 14px; }
+.pick img { width: 72px; height: 36px; object-fit: cover; border-radius: 6px; }
+.pick button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tl { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.tl .play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; cursor: pointer; display: grid; place-items: center; flex: none; }
+.tl .play svg { width: 14px; height: 14px; }
+.tl input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.tl .t { font: 500 13px var(--mono); color: var(--muted); min-width: 104px; text-align: right; }
+.media { border-radius: 12px; overflow: hidden; background: var(--soft); }
 /* race */
-.lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 12px; }
-@media (max-width: 640px) { .lanes { grid-template-columns: minmax(0, 1fr); } }
-.lane-h { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 4px; }
-.lane-h .c { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .lanes { grid-template-columns: minmax(0, 1fr); } }
+.lane-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.lane-h b { font: 600 16px var(--hd); }
+.lane-h .c { font: 500 13px var(--mono); color: var(--muted); }
+.lane-h .c.done { color: var(--ink); }
 .strip { position: relative; }
 .strip img { display: block; width: 100%; height: auto; }
-.badge { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--font); background: #fff; border: 2px solid currentColor; }
+.badge { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--mono); background: #fff; border: 2px solid currentColor; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 /* game */
 .gamebox { position: relative; aspect-ratio: 2 / 1; }
 .gamebox canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
-.score { margin-top: 10px; font-size: 15px; color: var(--text); min-height: 24px; }
-.score b.win { color: var(--hl); }
-/* tables, figures, chart */
-.fig { width: 100%; display: block; border-radius: 4px; background: #fff; margin: 8px 0 4px; }
-.chart { width: 100%; height: auto; display: block; background: var(--card); border-radius: 6px; }
-.chart text { fill: var(--muted); font: 12px var(--font); }
-table { border-collapse: collapse; font-size: 15px; width: 100%; max-width: 760px; }
+.gbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 12px; font-size: 15px; color: var(--text); }
+.gbar .sc { display: flex; gap: 18px; font: 500 14px var(--mono); }
+.gbar .sc b { color: var(--ink); }
+.gbar .sc .me { color: var(--red); }
+.textbtn { border: 0; background: none; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 15px; }
+/* results */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 36px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
 .tw { overflow-x: auto; }
-th, td { padding: 6px 10px; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { padding: 9px 8px; border-bottom: 1px solid var(--rule); text-align: right; font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { text-align: left; }
-thead th { color: var(--muted); font-weight: 500; }
-tr.ours td { font-weight: 600; color: var(--ink); }
-pre { background: #F0F0F0; border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 ui-monospace, Consolas, monospace; margin: 0; }
-.copy { margin-top: 8px; background: none; border: 0; padding: 0; font: 14px var(--font); color: var(--ink); text-decoration: underline; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+thead th { font: 500 12px var(--tx); color: var(--muted); letter-spacing: .02em; border-bottom: 1px solid var(--ink); }
+tr.ours td { font-weight: 600; color: var(--red); }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 9px; padding: 3px; gap: 2px; margin: 0 8px 10px 0; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.chart { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 12px var(--tx); }
+.chart .ln { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.1s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.cap { font-size: 14px; color: var(--muted); margin: 10px 0 0; max-width: 80ch; }
+.fig { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--rule); }
+.figs { display: grid; gap: 22px; }
+pre { margin: 0; background: var(--soft); border-radius: 12px; padding: 18px 20px; overflow-x: auto; font: 13px/1.6 var(--mono); color: var(--text); }
+footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-area-inset-right, 0px)) 48px max(24px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .chart .ln { stroke-dashoffset: 0; } }
 </style>
 
 </head>
 <body>
+<div class="hero" id="hero" aria-label="A live 360-degree view of a test room while PanoMem searches for the tape; drag to look around">
+  <div class="shade"></div>
+  <div class="hud">
+    <div class="chips" role="group" aria-label="What to show">
+      <button data-layer="tour" aria-pressed="true">Search</button>
+      <button data-layer="mem" aria-pressed="false">Memory</button>
+      <button data-layer="draw0" aria-pressed="false">Completion</button>
+      <button data-layer="pmap" aria-pressed="false">Target map</button>
+    </div>
+    <div class="readout"><span id="hstep">look 0</span><span class="dots" id="hdots"></span><button id="hplay" type="button" aria-label="Pause the tour">❚❚</button></div>
+  </div>
+  <div class="htxt"><div class="in">
+    <h1>PanoMem</h1>
+    <div class="sub">One-step generative panoramic memory for active object search with a single wrist camera</div>
+    <div class="who">
+      <span>Chao-Hsiang Hsiao<sup>1</sup></span><span>Yin-Tien Wang<sup>1,*</sup></span>
+      <span class="aff"><img src="media/tku_emblem.png" alt="" width="34" height="34"><span><sup>1</sup>Tamkang University · <sup>*</sup>corresponding author</span></span>
+    </div>
+    <div class="hlinks"><a href="#try">Try the search</a><a href="#results">Results</a><span>Paper · soon</span><span>Code · soon</span></div>
+  </div></div>
+  <div class="drag">drag to look around</div>
+</div>
+
 <main>
-  <div class="title">
-    <h1>PanoMem: One-Step Generative Panoramic Memory for Active Object Search with a Single Wrist Camera</h1>
-    <div class="authors"><span>Chao-Hsiang Hsiao<sup>1</sup></span>, &nbsp;<span>Yin-Tien Wang<sup>1,*</sup></span></div>
-    <div class="affils"><sup>1</sup>Department of Mechanical and Electro-Mechanical Engineering, Tamkang University &nbsp; <sup>*</sup>Corresponding author</div>
-    <div class="logos"><img src="media/tku_emblem.png" alt="" width="64" height="63"><span class="uni"><span class="zh">淡江大學</span><span>Tamkang University</span></span></div>
-    <div class="links"><span title="Available after submission">Paper (coming soon)</span><span title="Released with the paper">Code (coming soon)</span><a href="#bibtex">BibTeX</a></div>
-  </div>
-
-  <div class="media viewer" id="viewer" aria-label="360-degree view of an unseen test room during a search; drag to look around" style="margin-top:28px">
-    <div class="frame" id="frame"><span>wrist camera, 50° × 38°</span></div>
-    <div class="drag">drag to look around</div>
-  </div>
-  <p class="caption">A search in a test room never seen in training. Drag to look around.</p>
-
-  <section>
-    <h2><span class="n">1</span>Overview</h2>
-    <p>A wrist camera sees 4–12% of the room per look. PanoMem remembers every look in a 360° panorama and picks the next one.</p>
-    <ul>
-      <li><b>One-step memory</b>: completes the room and a target map in one network call, <span class="hl">5.0 ms</span> per decision.</li>
-      <li><b>Coverage-aware look selection</b>: counts target probability only on unseen pixels.</li>
-      <li><b>Unseen rooms</b>: <span class="hl">3.06 vs. 3.70 looks</span> against a hand-made rule; searches of 5+ looks drop from <span class="hl">31% to 16%</span>.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2><span class="n">2</span>A search in a room the network has never seen</h2>
-    <p>PanoMem finds the tape at look <b>5</b>; the hand-made rule needs <b>11</b>.</p>
-    <div class="thumbs" role="group" aria-label="Layer">
-      <button class="thumb" data-layer="mem" aria-pressed="true"><img src="media/v_mem_3.jpg" alt=""><span>Robot memory</span></button>
-      <button class="thumb" data-layer="draw0" aria-pressed="false"><img src="media/v_draw0_3.jpg" alt=""><span>PanoMem completion (one draw)</span></button>
-      <button class="thumb" data-layer="pmap" aria-pressed="false"><img src="media/v_pmap_3.jpg" alt=""><span>Target probability, unseen pixels</span></button>
-      <button class="thumb" data-layer="true" aria-pressed="false"><img src="media/v_true.jpg" alt=""><span>True room (tape in yellow)</span></button>
-    </div>
-    <div class="timeline">
-      <button class="play" id="vPlay" type="button" aria-label="Play the search">▶</button>
-      <input id="stepR" type="range" min="0" max="5" value="0" step="1" aria-label="Look">
-      <span class="t" id="stepT">look 0 / 5</span>
-    </div>
-    <div class="key">
-      <span><i style="background:repeating-linear-gradient(135deg,#E2E5E9 0 4px,#F3F4F6 4px 8px)"></i>unseen</span>
-      <span><i style="border:2px solid #787878"></i>past looks</span>
-      <span><i style="border:2px solid #C81E1E"></i>current look</span>
-      <span><i style="border:2px dashed #C81E1E"></i>chosen next look</span>
-      <span><i style="background:linear-gradient(90deg,#F2F2F2,#137762)"></i>target probability</span>
+  <section id="overview">
+    <div class="sh"><span class="n">01</span><h2>A memory the arm can afford to query every look</h2></div>
+    <p class="lede">A wrist camera sees 4–12% of the room at once. PanoMem keeps every look in a world-fixed 360° panorama, imagines the rest in one network call, and turns to where the target is most likely among the pixels it has not seen.</p>
+    <div class="body">
+      <div class="strip3">
+        <div><b>−0.64</b><span>looks against a hand-made rule (3.06 vs 3.70), 50° camera</span></div>
+        <div><b>31% → 16%</b><span>searches that need five or more looks</span></div>
+        <div><b>5 ms</b><span>per decision on one RTX 3090</span></div>
+      </div>
+      <ul class="pts">
+        <li><h3>One-step memory</h3><p>A MeanFlow generator completes the panorama and a target map in a single forward pass.</p></li>
+        <li><h3>Coverage-aware looks</h3><p>The next look counts target probability only on pixels it has not seen.</p></li>
+        <li><h3>Unseen rooms</h3><p>100 test rooms never seen in training, unknown heading, 909 paired searches.</p></li>
+      </ul>
     </div>
   </section>
 
-  <section>
-    <h2 id="try"><span class="n">3</span>Try it yourself</h2>
-    <p>Same camera, same first look. Click to look; find the red tape.</p>
-    <div class="thumbs two" role="group" aria-label="Room">
-      <button class="thumb" data-game="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt=""><span>Room A</span></button>
-      <button class="thumb" data-game="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt=""><span>Room B</span></button>
+  <section id="try">
+    <div class="sh"><span class="n">02</span><h2>Can you find it faster?</h2></div>
+    <p class="lede">Same narrow camera, same first look as the robot. Click to point the camera.</p>
+    <div class="body">
+      <div class="pick" role="group" aria-label="Room">
+        <button data-game="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt="">Room A</button>
+        <button data-game="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt="">Room B</button>
+      </div>
+      <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas></div>
+      <div class="gbar"><span id="gMsg">The first look shows no tape. Where next?</span><span class="sc"><span>You <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span>Rule <b id="gRule">–</b></span></span><button class="textbtn" id="gReset" type="button">Start over</button></div>
     </div>
-    <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas></div>
-    <div class="score" id="gResult" aria-live="polite"></div>
-    <button class="copy" id="gReset" type="button">Start over</button>
   </section>
 
-  <section>
-    <h2 id="race"><span class="n">4</span>PanoMem versus a hand-made rule</h2>
-    <p>Same room, same first look (0).</p>
-    <div class="thumbs two" role="group" aria-label="Scene">
-      <button class="thumb" data-scene="A" aria-pressed="true"><img src="media/r_A_net_0.jpg" alt=""><span>Scene A</span></button>
-      <button class="thumb" data-scene="B" aria-pressed="false"><img src="media/r_B_net_0.jpg" alt=""><span>Scene B</span></button>
+  <section id="race">
+    <div class="sh"><span class="n">03</span><h2>PanoMem against a hand-made rule</h2></div>
+    <p class="lede">Same room, same first look. The rule looks next to objects it has already seen.</p>
+    <div class="body">
+      <div class="pick" role="group" aria-label="Scene">
+        <button data-scene="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt="">Scene A</button>
+        <button data-scene="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt="">Scene B</button>
+      </div>
+      <div class="lanes">
+        <div><div class="lane-h"><b style="color:var(--look)">PanoMem</b><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"></div></div>
+        <div><div class="lane-h"><b style="color:var(--rule-c)">Object rule</b><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"></div></div>
+      </div>
+      <div class="tl"><button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button><input id="raceR" type="range" min="0" max="11" value="0" step="1" aria-label="Look"><span class="t" id="raceT"></span></div>
+      <p class="cap">Yellow box: the tape. Example scenes; averages below.</p>
     </div>
-    <div class="lanes">
-      <div class="lane"><div class="lane-h"><span>PanoMem</span><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"></div></div>
-      <div class="lane"><div class="lane-h"><span>Object rule</span><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"></div></div>
-    </div>
-    <div class="timeline">
-      <button class="play" id="play" type="button" aria-label="Play">▶</button>
-      <input id="raceR" type="range" min="0" max="11" value="0" step="1" aria-label="Look">
-      <span class="t" id="raceT"></span>
-    </div>
-    <p class="caption">Yellow: the tape. Example scenes; averages in section 5.</p>
   </section>
 
-  <section>
-    <h2><span class="n">5</span>Results in 100 unseen rooms</h2>
-    <div class="tw"><table>
-      <thead><tr><th>Method</th><th>Mean looks ↓</th><th>Found ≤ 3 (%) ↑</th><th>Needs ≥ 5 (%) ↓</th></tr></thead>
-      <tbody>
-        <tr><td>Random</td><td>7.86</td><td>22.9</td><td>69.6</td></tr>
-        <tr><td>Sweep</td><td>5.22</td><td>37.0</td><td>51.8</td></tr>
-        <tr><td>Layout prior</td><td>4.56</td><td>45.5</td><td>45.3</td></tr>
-        <tr><td>Object rule</td><td>3.70</td><td>57.5</td><td>31.0</td></tr>
-        <tr class="ours"><td>PanoMem (2 training seeds)</td><td>3.03 / 3.09</td><td>69.3 / 71.5</td><td>16.6 / 16.1</td></tr>
-      </tbody>
-    </table></div>
-    <p class="caption">50° × 38° camera, 909 paired searches per row.</p>
-    <div class="modes two" role="group" aria-label="Chart" style="margin-top:18px">
-      <button data-chart="cdf" aria-pressed="true">Found within k looks</button>
-      <button data-chart="comp" aria-pressed="false">Error on never-seen pixels</button>
+  <section id="results">
+    <div class="sh"><span class="n">04</span><h2>100 rooms it has never seen</h2></div>
+    <div class="body two">
+      <div>
+        <div class="tw"><table>
+          <thead><tr><th>Method</th><th>Mean looks</th><th>≤ 3 looks</th><th>≥ 5 looks</th></tr></thead>
+          <tbody>
+            <tr><td>Random</td><td>7.86</td><td>22.9%</td><td>69.6%</td></tr>
+            <tr><td>Sweep</td><td>5.22</td><td>37.0%</td><td>51.8%</td></tr>
+            <tr><td>Layout prior</td><td>4.56</td><td>45.5%</td><td>45.3%</td></tr>
+            <tr><td>Object rule</td><td>3.70</td><td>57.5%</td><td>31.0%</td></tr>
+            <tr class="ours"><td>PanoMem</td><td>3.03–3.09</td><td>69–72%</td><td>16–17%</td></tr>
+          </tbody>
+        </table></div>
+        <p class="cap">50° × 38° camera, 909 paired searches per row, two training seeds.</p>
+      </div>
+      <div>
+        <div class="seg" role="group" aria-label="Chart"><button data-chart="cdf" aria-pressed="true">Found within k looks</button><button data-chart="comp" aria-pressed="false">Never-seen error</button></div><div class="seg" role="group" aria-label="Camera"><button data-cam="50" aria-pressed="true">50°</button><button data-cam="83" aria-pressed="false">83°</button></div>
+        <svg class="chart" id="chart" viewBox="0 0 640 330" role="img" aria-label="Result chart"></svg>
+      </div>
     </div>
-    <div class="modes two" role="group" aria-label="Camera">
-      <button data-cam="50" aria-pressed="true">50° × 38° camera</button>
-      <button data-cam="83" aria-pressed="false">83° × 67° camera</button>
+  </section>
+
+  <section id="method">
+    <div class="sh"><span class="n">05</span><h2>How it works</h2></div>
+    <div class="body figs">
+      <img class="fig" src="media/fig_flow.jpg" alt="Design flow: memory construction, one-step generation, look selection">
+      <img class="fig" src="media/fig_arch.jpg" alt="Network architecture">
     </div>
-    <svg class="chart" id="chart" viewBox="0 0 760 330" role="img" aria-label="Result chart" style="margin-top:12px"></svg>
-    <p class="caption" id="chartCap"></p>
   </section>
 
-  <section>
-    <h2><span class="n">6</span>How it works</h2>
-    
-    <img class="fig" src="media/fig_flow.jpg" alt="Design flow">
-    <h3>Network</h3>
-    <img class="fig" src="media/fig_arch.jpg" alt="Network architecture">
+  <section id="why">
+    <div class="sh"><span class="n">06</span><h2>Why it works</h2></div>
+    <p class="lede">Only <span class="hl">9%</span> of a PanoMem look repeats pixels it has already seen, against 42% for a score over the whole view, and its target map sharpens from 2.6× to 7.1× as the memory grows.</p>
+    <div class="body figs">
+      <img class="fig" src="media/fig_analysis.jpg" alt="Analysis panels">
+      <img class="fig" src="media/fig_features.jpg" alt="Features, latent prediction, saliency and target map">
+    </div>
   </section>
 
-  <section>
-    <h2><span class="n">7</span>Why it works</h2>
-    <ul>
-      <li>Fewer wasted looks: <span class="hl">9%</span> of a look repeats seen pixels, against 42% without the coverage-aware score.</li>
-      <li>The target map ranks unseen pixels correctly and sharpens from 2.6× to 7.1× as the memory grows.</li>
-    </ul>
-    <img class="fig" src="media/fig_analysis.jpg" alt="Analysis panels">
-    <img class="fig" src="media/fig_features.jpg" alt="Features, latent prediction, saliency and target map">
-  </section>
-
-  <section>
-    <h2 id="bibtex"><span class="n">8</span>BibTeX</h2>
-    <pre id="bib">@article{hsiao2027panomem,
+  <section id="bibtex">
+    <div class="sh"><span class="n">07</span><h2>Citation</h2></div>
+    <div class="body">
+      <pre id="bib">@article{hsiao2027panomem,
   title   = {PanoMem: One-Step Generative Panoramic Memory for Active
              Object Search with a Single Wrist Camera},
   author  = {Hsiao, Chao-Hsiang and Wang, Yin-Tien},
   journal = {Under review},
   year    = {2027}
 }</pre>
-    <button class="copy" id="copyBib" type="button">Copy</button> <span class="caption" id="copied" aria-live="polite"></span>
+      <p style="margin:10px 0 0"><button class="textbtn" id="copyBib" type="button">Copy BibTeX</button> <span class="cap" id="copied" aria-live="polite"></span></p>
+    </div>
   </section>
 </main>
+<footer><span>Department of Mechanical and Electro-Mechanical Engineering, Tamkang University, Taiwan</span><span>All scenes are rendered from the paper's test set.</span></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (async function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const press = (sel, el) => $$(sel).forEach(x => x.setAttribute('aria-pressed', x === el));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const V = await (await fetch('media/viewer.json')).json();
   const R = await (await fetch('media/res.json')).json();
-  const LOOK = '#C81E1E', RULE = '#1D5BB5';
+  const LOOK = '#E5484D', RULE = '#2B6CE5';
 
-  // ---------------- 360 viewer ----------------
-  const box = $('#viewer'); let layer = 'mem', step = 0, vTimer = null;
-  const renderer = new THREE.WebGLRenderer({antialias: true}); box.prepend(renderer.domElement);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(75, 2, 0.1, 100);
-  const geo = new THREE.SphereGeometry(10, 96, 48); geo.scale(-1, 1, 1);
-  const mat = new THREE.MeshBasicMaterial(); scene.add(new THREE.Mesh(geo, mat));
+  // ================= hero: live 360-degree search =================
+  const hero = $('#hero'); let layer = 'tour', step = 0, auto = !reduce, timer = null;
+  const renderer = new THREE.WebGLRenderer({antialias: true}); hero.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(80, 2, 0.1, 100);
+  const geo = new THREE.SphereGeometry(10, 128, 64); geo.scale(-1, 1, 1);
+  // the room is lit where the robot has looked and stays dim where it has not
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); white.needsUpdate = true;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {map: {value: null}, seen: {value: white}, seenPrev: {value: white}, mixT: {value: 1}},
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map, seen, seenPrev; uniform float mixT; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(map, vUv).rgb; float m = mix(texture2D(seenPrev, vUv).r, texture2D(seen, vUv).r, mixT);
+        vec3 dim = c * 0.22 + vec3(0.015, 0.02, 0.03); gl_FragColor = vec4(mix(dim, c, m), 1.0); }`
+  });
+  scene.add(new THREE.Mesh(geo, mat));
   const loader = new THREE.TextureLoader(), cache = {};
-  const tex = src => cache[src] || (cache[src] = new Promise(res => loader.load(src, t => { t.minFilter = THREE.LinearFilter; res(t); })));
-  let lon = 0, lat = 0, tLon = null, tLat = null;
-  const lookAtUV = (u, v) => { tLon = u * 360; tLat = (0.5 - v) * 180; };
-  lookAtUV(V.looks[0][0], V.looks[0][1]); lon = tLon; lat = tLat; tLon = tLat = null;
-  async function setTex() { mat.map = await tex(layer === 'true' ? 'media/v_true.jpg' : `media/v_${layer}_${step}.jpg`); mat.needsUpdate = true; }
-  function size() {
-    const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-    cam.aspect = w / h; cam.updateProjectionMatrix();
-    const fy = Math.tan(THREE.MathUtils.degToRad(37.5)), fx = fy * cam.aspect, fr = $('#frame');
-    fr.style.width = (Math.tan(THREE.MathUtils.degToRad(25)) / fx * 100) + '%'; fr.style.height = (Math.tan(THREE.MathUtils.degToRad(19)) / fy * 100) + '%';
+  const tex = src => cache[src] || (cache[src] = new Promise(res => loader.load(src, t => { t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); res(t); })));
+  let lon = 0, lat = 0, tLon = null, tLat = null, fade0 = 0;
+  const aim = (u, v) => { tLon = u * 360; tLat = (0.5 - v) * 180; };
+  aim(V.looks[0][0], Math.min(V.looks[0][1], 0.5 + 35 / 180)); lon = tLon; lat = tLat; tLon = tLat = null;
+  const N = V.steps.length - 1;
+  $('#hdots').innerHTML = Array.from({length: N + 1}, () => '<b></b>').join('');
+  // look outlines as smooth 3D tubes on the sphere (exact 50 x 38 degree frame around each look centre)
+  const TAN_H = Math.tan(25 * Math.PI / 180), TAN_V = Math.tan(19 * Math.PI / 180);
+  const uvTo3 = (u, v, r) => { const phi = (90 - (0.5 - v) * 180) * Math.PI / 180, th = u * 2 * Math.PI; return new THREE.Vector3(r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)); };
+  function frameUV(u, v) {           // same frame geometry as the paper code, centred on (u, v)
+    const yaw = u * 2 * Math.PI - Math.PI, pitch = (0.5 - v) * Math.PI;
+    const f = [Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
+    const n = Math.hypot(f[1], f[0]) || 1, rr = [f[1] / n, -f[0] / n, 0], uu = [rr[1] * f[2] - rr[2] * f[1], rr[2] * f[0] - rr[0] * f[2], rr[0] * f[1] - rr[1] * f[0]];
+    const pts = [], K = 30, add = (x, y) => { const p = [f[0] + x * rr[0] + y * uu[0], f[1] + x * rr[1] + y * uu[1], f[2] + x * rr[2] + y * uu[2]], m = Math.hypot(...p);
+      pts.push([(Math.atan2(-p[1], p[0]) + Math.PI) / (2 * Math.PI), (Math.PI / 2 - Math.asin(p[2] / m)) / Math.PI]); };
+    for (let t = 0; t < K; t++) add(-TAN_H + 2 * TAN_H * t / K, TAN_V); for (let t = 0; t < K; t++) add(TAN_H, TAN_V - 2 * TAN_V * t / K);
+    for (let t = 0; t < K; t++) add(TAN_H - 2 * TAN_H * t / K, -TAN_V); for (let t = 0; t < K; t++) add(-TAN_H, -TAN_V + 2 * TAN_V * t / K);
+    return pts;
   }
-  new ResizeObserver(size).observe(box); size();
+  const frames = V.looks.map(([u, v]) => new THREE.CatmullRomCurve3(frameUV(u, v).map(([a, b]) => uvTo3(a, b, 9.6)), true, 'centripetal'));
+  const tubeMat = c => new THREE.MeshBasicMaterial({color: c, transparent: true, depthTest: false});
+  const outl = new THREE.Group(); outl.renderOrder = 10; scene.add(outl);
+  function drawLooks() {
+    outl.clear(); if (layer !== 'tour') return;
+    for (let k = 0; k <= step; k++) {
+      const cur = k === step, c = cur ? (step === N ? 0xF5B301 : 0xE5484D) : 0xF2F4F7;
+      const m = new THREE.Mesh(new THREE.TubeGeometry(frames[k], 360, cur ? 0.075 : 0.035, 8, true), tubeMat(c));
+      m.material.opacity = cur ? 1 : 0.85; m.renderOrder = cur ? 12 : 11; outl.add(m);
+    }
+  }
+  async function show() {
+    const src = layer === 'tour' ? (step === N ? 'media/v_true.jpg' : 'media/v_true_plain.jpg') : `media/v_${layer}_${step}.jpg`;
+    const t = await tex(src); mat.uniforms.map.value = t;
+    const sm = layer === 'tour' ? await tex(`media/v_seen_${step}.png`) : white;
+    mat.uniforms.seenPrev.value = mat.uniforms.seen.value; mat.uniforms.seen.value = sm; fade0 = performance.now(); drawLooks();
+    $('#hstep').textContent = step === N ? `found at look ${N}` : `look ${step}`;
+    $$('#hdots b').forEach((b, k) => b.className = k < step ? 'on' : k === step ? (step === N ? 'hit' : 'on') : '');
+  }
+  // the camera follows each look, but never tilts further down than 35 degrees (nadir views are distorted)
+  const OFF_U = innerWidth > 700 ? -0.022 : 0, OFF_V = 0.022;   // frame the look right of and above the title block
+  const go = s => { step = s; show(); const [u, v] = V.looks[s]; aim(u + OFF_U, Math.min(v, 0.5 + 35 / 180) + OFF_V); };
+  V.steps.forEach(s => ['mem', 'draw0', 'pmap'].forEach(l => tex(`media/v_${l}_${s}.jpg`))); tex('media/v_true.jpg'); tex('media/v_true_plain.jpg'); V.steps.forEach(s => tex(`media/v_seen_${s}.png`));
+  function size() {
+    const w = hero.clientWidth, h = hero.clientHeight; renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(w, h, false);
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  new ResizeObserver(size).observe(hero); size();
+  function tour(on) {
+    auto = on; clearInterval(timer); timer = null; $('#hplay').textContent = on ? '❚❚' : '▶'; $('#hplay').setAttribute('aria-label', on ? 'Pause the tour' : 'Play the tour');
+    if (on) timer = setInterval(() => go(step >= N ? 0 : step + 1), 2600);
+  }
+  $('#hplay').addEventListener('click', () => tour(!auto));
   let drag = null;
-  box.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, lon, lat}; box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'; tLon = tLat = null; });
-  box.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / box.clientHeight; lon = drag.lon - (e.clientX - drag.x) * k; lat = Math.max(-85, Math.min(85, drag.lat + (e.clientY - drag.y) * k)); });
-  const up = () => { drag = null; box.style.cursor = 'grab'; }; box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (function loop() {
-    if (tLon !== null) { const d = ((tLon - lon + 540) % 360) - 180; lon += reduce ? d : d * 0.08; lat += reduce ? (tLat - lat) : (tLat - lat) * 0.08; if (Math.abs(d) < 0.05 && Math.abs(tLat - lat) < 0.05) tLon = tLat = null; }
+  hero.addEventListener('pointerdown', e => { if (e.target.closest('.hud, .hlinks')) return; drag = {x: e.clientX, y: e.clientY, lon, lat}; hero.setPointerCapture(e.pointerId); tLon = tLat = null; tour(false); });
+  hero.addEventListener('pointermove', e => { if (!drag) return; const k = 80 / hero.clientHeight; lon = drag.lon - (e.clientX - drag.x) * k; lat = Math.max(-85, Math.min(85, drag.lat + (e.clientY - drag.y) * k)); });
+  const up = () => { drag = null; }; hero.addEventListener('pointerup', up); hero.addEventListener('pointercancel', up);
+  $$('[data-layer]').forEach(b => b.addEventListener('click', () => { layer = b.dataset.layer; press('[data-layer]', b); show(); }));
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(0.05, ((now || last) - last) / 1000); last = now || last;
+    if (tLon !== null) { const d = ((tLon - lon + 540) % 360) - 180, e = 1 - Math.pow(0.02, dt); lon += reduce ? d : d * e; lat += reduce ? (tLat - lat) : (tLat - lat) * e; if (Math.abs(d) < 0.05 && Math.abs(tLat - lat) < 0.05) tLon = tLat = null; }
     const phi = THREE.MathUtils.degToRad(90 - lat), th = THREE.MathUtils.degToRad(lon);
     cam.lookAt(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+    mat.uniforms.mixT.value = reduce ? 1 : Math.min(1, ((now || 0) - fade0) / 700);
     renderer.render(scene, cam); requestAnimationFrame(loop);
   })();
-  const N = V.steps.length - 1, stepR = $('#stepR'); stepR.max = N;
-  function setStep(s) { step = s; stepR.value = s; $('#stepT').textContent = `look ${s} / ${N}` + (s === N ? ' · found' : ''); setTex(); lookAtUV(...V.looks[s]); }
-  stepR.addEventListener('input', () => setStep(+stepR.value));
-  $('#vPlay').addEventListener('click', () => {
-    if (vTimer) { clearInterval(vTimer); vTimer = null; $('#vPlay').textContent = '▶'; return; }
-    if (step >= N) setStep(0);
-    $('#vPlay').textContent = '❚❚';
-    vTimer = setInterval(() => { if (step >= N) { clearInterval(vTimer); vTimer = null; $('#vPlay').textContent = '▶'; return; } setStep(step + 1); }, 1600);
-  });
-  $$('[data-layer]').forEach(b => b.addEventListener('click', () => { layer = b.dataset.layer; press('[data-layer]', b); setTex(); }));
-  setStep(Math.min(3, N));
+  go(0); tour(auto);
 
-  // ---------------- race ----------------
-  let sTag = 'A', RJ = {}, ri = 0, rTimer = null;
-  const raceR = $('#raceR');
-  async function loadRace(tag) { RJ = await (await fetch(`media/race_${tag}.json`)).json(); raceR.max = Math.max(RJ.net.n, RJ.rule.n) - 1; ri = 0; drawRace(); }
-  function lane(who, img, strip, cnt, color) {
-    const m = RJ[who], k = Math.min(ri, m.n - 1);
-    img.src = `media/r_${sTag}_${who}_${k}.jpg`;
-    strip.querySelectorAll('.badge').forEach(b => b.remove());
-    for (let j = 0; j <= k; j++) {
-      const b = document.createElement('div'); b.className = 'badge'; b.textContent = j;
-      b.style.left = (m.cents[j][0] * 100) + '%'; b.style.top = (m.cents[j][1] * 100) + '%'; b.style.color = j === 0 ? '#6B7280' : color;
-      if (j === m.found && j === k) { b.style.background = color; b.style.color = '#fff'; b.style.borderColor = color; }
-      strip.appendChild(b);
-    }
-    cnt.textContent = k >= m.found ? `found at look ${m.found}` : `look ${k}`;
-  }
-  function drawRace() { raceR.value = ri; $('#raceT').textContent = `look ${ri} / ${raceR.max}`; lane('net', $('#imgNet'), $('#stripNet'), $('#cntNet'), LOOK); lane('rule', $('#imgRule'), $('#stripRule'), $('#cntRule'), RULE); }
-  raceR.addEventListener('input', () => { ri = +raceR.value; drawRace(); });
-  $('#play').addEventListener('click', () => {
-    if (rTimer) { clearInterval(rTimer); rTimer = null; $('#play').textContent = '▶'; return; }
-    if (ri >= +raceR.max) ri = 0;
-    $('#play').textContent = '❚❚';
-    rTimer = setInterval(() => { if (ri >= +raceR.max) { clearInterval(rTimer); rTimer = null; $('#play').textContent = '▶'; return; } ri++; drawRace(); }, 900);
-  });
-  $$('[data-scene]').forEach(b => b.addEventListener('click', () => { sTag = b.dataset.scene; press('[data-scene]', b); clearInterval(rTimer); rTimer = null; $('#play').textContent = '▶'; loadRace(sTag); }));
-  await loadRace('A');
-
-  // ---------------- chart ----------------
-  let chart = 'cdf', camK = '50';
-  const SER = { cdf: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#C77F00'], ['rule', 'Object rule', RULE], ['prior', 'Layout prior', '#7A7A7A'], ['sweep', 'Sweep', '#B5B5B5']],
-                comp: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#C77F00'], ['mean', 'Mean training panorama', '#7A7A7A']] };
-  function draw() {
-    const W = 760, H = 330, L = 56, Rr = 190, T = 22, B = 44, D = R[camK];
-    const xs = chart === 'cdf' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : D.comp.K;
-    const [x0, x1] = chart === 'cdf' ? [1, 11] : [0, 12.5], [y0, y1] = chart === 'cdf' ? [0, 100] : [18, 36];
-    const X = v => L + (v - x0) / (x1 - x0) * (W - L - Rr), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
-    let s = '';
-    (chart === 'cdf' ? [0, 25, 50, 75, 100] : [20, 25, 30, 35]).forEach(v => { s += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E6E6E6"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`; });
-    xs.forEach(v => { s += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${v}</text>`; });
-    s += `<text x="${(L + W - Rr) / 2}" y="${H - 6}" text-anchor="middle">${chart === 'cdf' ? 'look budget k' : 'looks taken K'}</text>`;
-    s += `<text x="${L}" y="13">${chart === 'cdf' ? 'found within k looks (%)' : 'error on never-seen pixels (0–255)'}</text>`;
-    SER[chart].forEach(([k, nm, c], idx) => {
-      const ys = chart === 'cdf' ? D.cdf[k] : D.comp[k]; if (!ys) return;
-      s += `<polyline fill="none" stroke="${c}" stroke-width="${k === 'ours' ? 2.6 : 1.8}" points="${xs.map((v, j) => `${X(v).toFixed(1)},${Y(ys[j]).toFixed(1)}`).join(' ')}"/>`;
-      xs.forEach((v, j) => { s += `<circle cx="${X(v)}" cy="${Y(ys[j])}" r="${k === 'ours' ? 3.5 : 2.6}" fill="${c}"><title>${nm}: ${ys[j].toFixed(1)}</title></circle>`; });
-      const ly = T + 14 + idx * 22; s += `<line x1="${W - Rr + 24}" x2="${W - Rr + 48}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c}" stroke-width="2.6"/><text x="${W - Rr + 56}" y="${ly}">${nm}</text>`;
-    });
-    $('#chart').innerHTML = s;
-    $('#chartCap').textContent = chart === 'cdf'
-      ? `Share of the 909 paired searches that found the target within k looks (${camK === '50' ? '50° × 38°' : '83° × 67°'} camera). Mean looks: PanoMem ${D.ours.toFixed(2)}, object rule ${D.rule.toFixed(2)}, layout prior ${D.prior.toFixed(2)}, sweep ${D.sweep.toFixed(2)}.`
-      : 'Error on pixels never seen after K looks. With memory the completion improves with every look; without it the error grows.';
-  }
-  $$('[data-chart]').forEach(b => b.addEventListener('click', () => { chart = b.dataset.chart; press('[data-chart]', b); draw(); }));
-  $$('[data-cam]').forEach(b => b.addEventListener('click', () => { camK = b.dataset.cam; press('[data-cam]', b); draw(); }));
-  draw();
-
-  // ---------------- game (same footprint geometry as the paper code) ----------------
+  // ================= game =================
   const GW = 256, GH = 128, TH = Math.tan(25 * Math.PI / 180), TV = Math.tan(19 * Math.PI / 180);
   const cv = $('#game'), cx = cv.getContext('2d'), D3 = new Float32Array(GW * GH * 3);
-  for (let i = 0; i < GH; i++) for (let j = 0; j < GW; j++) {
-    const lo = (j + .5) / GW * 2 * Math.PI - Math.PI, la = Math.PI / 2 - (i + .5) / GH * Math.PI, k = (i * GW + j) * 3;
-    D3[k] = Math.cos(la) * Math.cos(lo); D3[k + 1] = -Math.cos(la) * Math.sin(lo); D3[k + 2] = Math.sin(la);
-  }
+  for (let i = 0; i < GH; i++) for (let j = 0; j < GW; j++) { const lo = (j + .5) / GW * 2 * Math.PI - Math.PI, la = Math.PI / 2 - (i + .5) / GH * Math.PI, k = (i * GW + j) * 3;
+    D3[k] = Math.cos(la) * Math.cos(lo); D3[k + 1] = -Math.cos(la) * Math.sin(lo); D3[k + 2] = Math.sin(la); }
   const basis = (yaw, pitch) => { const f = [Math.cos(pitch) * Math.cos(yaw), -Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch)];
     const n = Math.hypot(f[1], f[0]) || 1, r = [f[1] / n, -f[0] / n, 0], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; return {f, r, u}; };
   function footprint(b) { const m = new Uint8Array(GW * GH);
     for (let p = 0, k = 0; p < GW * GH; p++, k += 3) { const z = D3[k] * b.f[0] + D3[k + 1] * b.f[1] + D3[k + 2] * b.f[2]; if (z <= 0.05) continue;
       const x = D3[k] * b.r[0] + D3[k + 1] * b.r[1] + D3[k + 2] * b.r[2], y = D3[k] * b.u[0] + D3[k + 1] * b.u[1] + D3[k + 2] * b.u[2];
       if (Math.abs(x) < TH * z && Math.abs(y) < TV * z) m[p] = 1; } return m; }
-  function outline(b) { const pts = [], Nn = 40, add = (x, y) => { const v = [b.f[0] + x * b.r[0] + y * b.u[0], b.f[1] + x * b.r[1] + y * b.u[1], b.f[2] + x * b.r[2] + y * b.u[2]];
+  function outline(b) { const pts = [], Nn = 48, add = (x, y) => { const v = [b.f[0] + x * b.r[0] + y * b.u[0], b.f[1] + x * b.r[1] + y * b.u[1], b.f[2] + x * b.r[2] + y * b.u[2]];
       const n = Math.hypot(...v); pts.push([(Math.atan2(-v[1], v[0]) + Math.PI) / (2 * Math.PI), (Math.PI / 2 - Math.asin(v[2] / n)) / Math.PI]); };
     for (let t = 0; t <= Nn; t++) add(-TH + 2 * TH * t / Nn, TV); for (let t = 0; t <= Nn; t++) add(TH, TV - 2 * TV * t / Nn);
     for (let t = 0; t <= Nn; t++) add(TH - 2 * TH * t / Nn, -TV); for (let t = 0; t <= Nn; t++) add(-TH, -TV + 2 * TV * t / Nn); return pts; }
-  const G = {room: null, tape: null, first: null, seen: null, looks: [], found: -1, hover: null, meta: null};
+  const G = {room: null, tape: null, first: null, seen: null, looks: [], found: -1, hover: null, meta: null, reveal: 1};
   const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = src; });
   const maskOf = async src => { const im = await img(src), c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, GW, GH).data, m = new Uint8Array(GW * GH); for (let p = 0; p < GW * GH; p++) m[p] = d[p * 4] > 127 ? 1 : 0; return m; };
   async function gLoad(tag) { G.room = await img(`media/g_${tag}_room.jpg`); G.tape = await maskOf(`media/g_${tag}_tape.png`); G.first = await maskOf(`media/g_${tag}_first.png`);
     G.meta = await (await fetch(`media/g_${tag}.json`)).json(); gReset(); }
   function gReset() { G.seen = G.first.slice(); G.looks = []; G.found = -1; G.hover = null; gDraw(); gText(); }
-  function gSize() { const s = Math.min(2, devicePixelRatio); cv.width = cv.clientWidth * s; cv.height = cv.clientHeight * s; gDraw(); }
+  function gSize() { const s = Math.min(2, devicePixelRatio); cv.width = Math.round(cv.clientWidth * s); cv.height = Math.round(cv.clientHeight * s); gDraw(); }
+  const hatch = document.createElement('canvas');
   function gDraw() {
     if (!G.room || !cv.width) return; const W = cv.width, H = cv.height, sc = W / 1400;
-    cx.fillStyle = '#F2F3F5'; cx.fillRect(0, 0, W, H); cx.strokeStyle = '#E0E3E8'; cx.lineWidth = 6 * sc;
-    for (let x = -H; x < W; x += 18 * sc) { cx.beginPath(); cx.moveTo(x, H); cx.lineTo(x + H, 0); cx.stroke(); }
+    if (hatch.width !== W) {          // unseen = dark sphere with a 30-degree graticule, like the hero
+      hatch.width = W; hatch.height = H; const h = hatch.getContext('2d');
+      const g = h.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#141922'); g.addColorStop(1, '#0B0E13'); h.fillStyle = g; h.fillRect(0, 0, W, H);
+      h.strokeStyle = 'rgba(255,255,255,.07)'; h.lineWidth = 1.2 * sc;
+      for (let k = 1; k < 12; k++) { const x = k / 12 * W; h.beginPath(); h.moveTo(x, 0); h.lineTo(x, H); h.stroke(); }
+      for (let k = 1; k < 6; k++) { const y = k / 6 * H; h.beginPath(); h.moveTo(0, y); h.lineTo(W, y); h.stroke(); }
+      h.strokeStyle = 'rgba(255,255,255,.14)'; h.beginPath(); h.moveTo(0, H / 2); h.lineTo(W, H / 2); h.stroke();
+      h.fillStyle = 'rgba(255,255,255,.28)'; h.font = `500 ${11 * sc}px JetBrains Mono, monospace`;
+      ['-180°', '-120°', '-60°', '0°', '60°', '120°'].forEach((t, k) => h.fillText(t, k * 2 / 12 * W + 6 * sc, H - 8 * sc));
+      ['+60°', '+30°', '0°', '-30°', '-60°'].forEach((t, k) => h.fillText(t, 6 * sc, (k + 1) / 6 * H - 5 * sc)); }
+    cx.drawImage(hatch, 0, 0);
     const mc = document.createElement('canvas'); mc.width = GW; mc.height = GH; const mg = mc.getContext('2d'), id = mg.createImageData(GW, GH);
     for (let p = 0; p < GW * GH; p++) id.data[p * 4 + 3] = G.seen[p] ? 255 : 0; mg.putImageData(id, 0, 0);
     const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const lg = lay.getContext('2d');
-    lg.drawImage(G.room, 0, 0, W, H); lg.globalCompositeOperation = 'destination-in'; lg.drawImage(mc, 0, 0, W, H); cx.drawImage(lay, 0, 0);
-    const poly = (pts, col, w, dash) => { cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash || []); cx.beginPath();
+    lg.drawImage(G.room, 0, 0, W, H); lg.globalCompositeOperation = 'destination-in'; lg.imageSmoothingQuality = 'high'; lg.drawImage(mc, 0, 0, W, H); cx.drawImage(lay, 0, 0);
+    const poly = (pts, col, w, dash) => { cx.strokeStyle = col; cx.lineWidth = w; cx.lineJoin = 'round'; cx.setLineDash(dash || []); cx.beginPath();
       pts.forEach(([u, v], k) => { const x = u * W, y = v * H; if (!k || Math.abs(u - pts[k - 1][0]) > .5) cx.moveTo(x, y); else cx.lineTo(x, y); }); cx.stroke(); cx.setLineDash([]); };
-    G.looks.forEach((L, k) => poly(L.pts, k === G.looks.length - 1 ? LOOK : '#7A7F87', 3 * sc));
-    G.looks.forEach((L, k) => { const x = L.c[0] * W, y = L.c[1] * H; cx.fillStyle = '#fff'; cx.strokeStyle = LOOK; cx.lineWidth = 2.5 * sc;
-      cx.beginPath(); cx.arc(x, y, 13 * sc, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = LOOK; cx.font = `600 ${14 * sc}px Inter, sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(k + 1, x, y + sc); });
+    G.looks.forEach((L, k) => poly(L.pts, k === G.looks.length - 1 ? LOOK : 'rgba(255,255,255,.75)', 3 * sc));
+    G.looks.forEach((L, k) => { const x = L.c[0] * W, y = L.c[1] * H, r = 13 * sc; cx.fillStyle = '#fff'; cx.strokeStyle = LOOK; cx.lineWidth = 2.5 * sc;
+      cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = LOOK; cx.font = `600 ${13 * sc}px JetBrains Mono, monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(k + 1, x, y + sc); });
     if (G.found >= 0) { let a = GW, b = 0, c = GH, d = 0; for (let p = 0; p < GW * GH; p++) if (G.tape[p]) { const i = p / GW | 0, j = p % GW; a = Math.min(a, j); b = Math.max(b, j); c = Math.min(c, i); d = Math.max(d, i); }
-      cx.strokeStyle = '#F2B200'; cx.lineWidth = 4 * sc; cx.strokeRect((a - 3) / GW * W, (c - 3) / GH * H, (b - a + 7) / GW * W, (d - c + 7) / GH * H); }
-    if (G.hover && G.found < 0) poly(G.hover, LOOK, 2 * sc, [8 * sc, 6 * sc]);
+      cx.strokeStyle = '#F5B301'; cx.lineWidth = 4 * sc; cx.strokeRect((a - 3) / GW * W, (c - 3) / GH * H, (b - a + 7) / GW * W, (d - c + 7) / GH * H); }
+    if (G.hover && G.found < 0) poly(G.hover, 'rgba(255,255,255,.9)', 2.2 * sc, [9 * sc, 7 * sc]);
   }
   function gText() {
-    const r = $('#gResult');
-    if (G.found < 0) { r.innerHTML = G.looks.length ? `Looks so far: <b>${G.looks.length}</b>` : 'The first look (shown) has no tape. Where would you look next?'; return; }
-    const y = G.found, n = G.meta.net, o = G.meta.rule;
-    r.innerHTML = `Found at look <b class="${y <= n ? 'win' : ''}">${y}</b>. PanoMem needed <b>${n}</b>, the object rule <b>${o}</b>. ` + (y < n ? 'You beat the network.' : y === n ? 'A tie with the network.' : 'The network was faster.') + ' <a href="#race">See its search</a>';
+    $('#gYou').textContent = G.found >= 0 ? G.found : G.looks.length;
+    $('#gNet').textContent = G.found >= 0 ? G.meta.net : '?'; $('#gRule').textContent = G.found >= 0 ? G.meta.rule : '?';
+    $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? 'Keep looking.' : 'The first look shows no tape. Where next?')
+      : (G.found < G.meta.net ? 'Found it, and faster than the network.' : G.found === G.meta.net ? 'Found it, a tie with the network.' : 'Found it. The network was faster.');
   }
   const uvOf = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
   const bOf = ([u, v]) => basis(u * 2 * Math.PI - Math.PI, Math.max(-80, Math.min(65, 90 - v * 180)) * Math.PI / 180);
@@ -399,13 +430,61 @@ pre { background: #F0F0F0; border-radius: 6px; padding: 14px 16px; overflow-x: a
   cv.addEventListener('pointerleave', () => { G.hover = null; gDraw(); });
   cv.addEventListener('click', e => { if (G.found >= 0 || !G.room) return; const b = bOf(uvOf(e)), m = footprint(b);
     let hit = 0, tot = 0; for (let p = 0; p < GW * GH; p++) { if (G.tape[p]) { tot++; if (m[p]) hit++; } if (m[p]) G.seen[p] = 1; }
-    const pts = outline(b); G.looks.push({pts, c: [pts[20][0], Math.max(0.05, Math.min(0.95, pts[20][1]))]});
+    const pts = outline(b); G.looks.push({pts, c: [pts[24][0], Math.max(0.05, Math.min(0.95, pts[24][1]))]});
     if (hit >= Math.min(3, tot)) G.found = G.looks.length; G.hover = null; gDraw(); gText(); });
   $('#gReset').addEventListener('click', gReset);
   $$('[data-game]').forEach(b => b.addEventListener('click', () => { press('[data-game]', b); gLoad(b.dataset.game); }));
   new ResizeObserver(gSize).observe(cv); await gLoad('A'); gSize();
 
-  // ---------------- BibTeX ----------------
+  // ================= race =================
+  let sTag = 'A', RJ = {}, ri = 0, rTimer = null; const raceR = $('#raceR');
+  const playIcon = on => $('#play').innerHTML = on ? '<svg viewBox="0 0 14 14"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+  async function loadRace(tag) { RJ = await (await fetch(`media/race_${tag}.json`)).json(); raceR.max = Math.max(RJ.net.n, RJ.rule.n) - 1; ri = 0; drawRace();
+    for (const who of ['net', 'rule']) for (let k = 0; k < RJ[who].n; k++) img(`media/r_${tag}_${who}_${k}.jpg`); }
+  function lane(who, el, strip, cnt, color) {
+    const m = RJ[who], k = Math.min(ri, m.n - 1); el.src = `media/r_${sTag}_${who}_${k}.jpg`;
+    strip.querySelectorAll('.badge').forEach(b => b.remove());
+    for (let j = 0; j <= k; j++) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = j;
+      b.style.left = (m.cents[j][0] * 100) + '%'; b.style.top = (m.cents[j][1] * 100) + '%'; b.style.color = j === 0 ? '#6E7781' : color;
+      if (j === m.found && j === k) { b.style.background = color; b.style.color = '#fff'; b.style.borderColor = color; } strip.appendChild(b); }
+    cnt.textContent = k >= m.found ? `found at look ${m.found}` : `look ${k}`; cnt.classList.toggle('done', k >= m.found);
+  }
+  function drawRace() { raceR.value = ri; $('#raceT').textContent = `look ${ri} / ${raceR.max}`; lane('net', $('#imgNet'), $('#stripNet'), $('#cntNet'), LOOK); lane('rule', $('#imgRule'), $('#stripRule'), $('#cntRule'), RULE); }
+  raceR.addEventListener('input', () => { ri = +raceR.value; drawRace(); });
+  $('#play').addEventListener('click', () => {
+    if (rTimer) { clearInterval(rTimer); rTimer = null; playIcon(false); return; }
+    if (ri >= +raceR.max) ri = 0; playIcon(true);
+    rTimer = setInterval(() => { if (ri >= +raceR.max) { clearInterval(rTimer); rTimer = null; playIcon(false); return; } ri++; drawRace(); }, 850);
+  });
+  $$('[data-scene]').forEach(b => b.addEventListener('click', () => { sTag = b.dataset.scene; press('[data-scene]', b); clearInterval(rTimer); rTimer = null; playIcon(false); loadRace(sTag); }));
+  await loadRace('A');
+
+  // ================= chart =================
+  let chart = 'cdf', camK = '50';
+  const SER = { cdf: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#E8A33D'], ['rule', 'Object rule', RULE], ['prior', 'Layout prior', '#9AA2AC'], ['sweep', 'Sweep', '#C9CED4']],
+                comp: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#E8A33D'], ['mean', 'Mean panorama', '#9AA2AC']] };
+  function draw() {
+    const W = 640, H = 330, L = 46, Rr = 128, T = 18, B = 42, D = R[camK];
+    const xs = chart === 'cdf' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : D.comp.K;
+    const [x0, x1] = chart === 'cdf' ? [1, 11] : [0, 12.5], [y0, y1] = chart === 'cdf' ? [0, 100] : [18, 36];
+    const X = v => L + (v - x0) / (x1 - x0) * (W - L - Rr), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    let s = '';
+    (chart === 'cdf' ? [0, 25, 50, 75, 100] : [20, 25, 30, 35]).forEach(v => { s += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EDEFF2"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}${chart === 'cdf' ? '%' : ''}</text>`; });
+    xs.forEach(v => { s += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${v}</text>`; });
+    s += `<text x="${(L + W - Rr) / 2}" y="${H - 4}" text-anchor="middle">${chart === 'cdf' ? 'looks allowed' : 'looks taken'}</text>`;
+    SER[chart].forEach(([k, nm, c], idx) => {
+      const ys = chart === 'cdf' ? D.cdf[k] : D.comp[k]; if (!ys) return;
+      const pts = xs.map((v, j) => [X(v), Y(ys[j])]); let len = 0; for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+      s += `<polyline class="ln" style="--len:${len.toFixed(0)}" fill="none" stroke="${c}" stroke-width="${k === 'ours' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => p.map(q => q.toFixed(1)).join(',')).join(' ')}"/>`;
+      const e = pts[pts.length - 1]; s += `<circle cx="${e[0]}" cy="${e[1]}" r="${k === 'ours' ? 4 : 3}" fill="${c}"/>`;
+      const ly = T + 10 + idx * 22; s += `<line x1="${W - Rr + 18}" x2="${W - Rr + 38}" y1="${ly - 4}" y2="${ly - 4}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><text x="${W - Rr + 44}" y="${ly}">${nm}</text>`;
+    });
+    $('#chart').innerHTML = s;
+  }
+  $$('[data-chart]').forEach(b => b.addEventListener('click', () => { chart = b.dataset.chart; press('[data-chart]', b); draw(); }));
+  $$('[data-cam]').forEach(b => b.addEventListener('click', () => { camK = b.dataset.cam; press('[data-cam]', b); draw(); }));
+  draw();
+
   $('#copyBib').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('#bib').textContent); $('#copied').textContent = 'Copied'; }
     catch (e) { const r = document.createRange(); r.selectNodeContents($('#bib')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Selected, press Ctrl+C'; }
