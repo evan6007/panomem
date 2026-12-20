@@ -515,7 +515,15 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     G.meta = {net: g.net, rule: g.rule}; gReset(); }
   async function gNew() { const pool = GAMES.filter(g => g.id !== gCur), g = pool[Math.floor(Math.random() * pool.length)]; gCur = g.id; gRound++;
     $('#gNew').classList.remove('ready'); await gLoad(g, Math.floor(Math.random() * GW)); }
-  function gReset() { G.seen = G.first.slice(); G.looks = []; G.found = -1; G.hover = null; gDraw(); gText(); }
+  function firstLook() {
+    let x = 0, y = 0, z = 0;
+    for (let p = 0, k = 0; p < GW * GH; p++, k += 3) if (G.first[p]) { const w = Math.sqrt(1 - D3[k + 2] * D3[k + 2]); x += D3[k] * w; y += D3[k + 1] * w; z += D3[k + 2] * w; }
+    const n = Math.hypot(x, y, z) || 1; x /= n; y /= n; z /= n;
+    G.firstPts = outline(basis(Math.atan2(-y, x), Math.asin(z)));
+    const us = G.firstPts.map(q => q[0]), vs = G.firstPts.map(q => q[1]);
+    G.firstLbl = [G.firstPts[0][0], Math.min(...vs)];
+  }
+  function gReset() { G.seen = G.first.slice(); G.looks = []; G.found = -1; G.hover = null; firstLook(); gDraw(); gText(); }
   function gSize() { const s = Math.min(2, devicePixelRatio); cv.width = Math.round(cv.clientWidth * s); cv.height = Math.round(cv.clientHeight * s); gDraw(); }
   const hatch = document.createElement('canvas');
   function gDraw() {
@@ -534,9 +542,17 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     const mc = document.createElement('canvas'); mc.width = GW; mc.height = GH; const mg = mc.getContext('2d'), id = mg.createImageData(GW, GH);
     for (let p = 0; p < GW * GH; p++) id.data[p * 4 + 3] = G.seen[p] ? 255 : 0; mg.putImageData(id, 0, 0);
     const lay = document.createElement('canvas'); lay.width = W; lay.height = H; const lg = lay.getContext('2d');
-    lg.drawImage(G.room, 0, 0, W, H); lg.globalCompositeOperation = 'destination-in'; lg.imageSmoothingQuality = 'high'; lg.drawImage(mc, 0, 0, W, H); cx.drawImage(lay, 0, 0);
+    lg.drawImage(G.room, 0, 0, W, H); lg.globalCompositeOperation = 'destination-in'; lg.imageSmoothingQuality = 'high'; lg.filter = `blur(${(2.2 * sc).toFixed(1)}px)`; lg.drawImage(mc, 0, 0, W, H); lg.filter = 'none'; cx.drawImage(lay, 0, 0);
     const poly = (pts, col, w, dash) => { cx.strokeStyle = col; cx.lineWidth = w; cx.lineJoin = 'round'; cx.setLineDash(dash || []); cx.beginPath();
       pts.forEach(([u, v], k) => { const x = u * W, y = v * H; if (!k || Math.abs(u - pts[k - 1][0]) > .5) cx.moveTo(x, y); else cx.lineTo(x, y); }); cx.stroke(); cx.setLineDash([]); };
+    if (G.firstPts) { poly(G.firstPts, 'rgba(255,255,255,.95)', 2.6 * sc);
+      const t = Lx('first look', '第一眼'); cx.font = `600 ${14 * sc}px Inter, "Noto Sans TC", sans-serif`; cx.textAlign = 'left'; cx.textBaseline = 'bottom';
+      const lx = G.firstLbl[0] * W, ly = Math.max(G.firstLbl[1] * H - 6 * sc, 20 * sc), tw = cx.measureText(t).width;
+      cx.fillStyle = 'rgba(255,255,255,.95)'; cx.fillRect(lx - 1, ly - 20 * sc, tw + 14 * sc, 22 * sc); cx.fillStyle = '#111418'; cx.fillText(t, lx + 6 * sc, ly - 1 * sc); }
+    if (!G.looks.length && G.found < 0) { const t = Lx('Click anywhere to look there', '點畫面任何地方，相機就轉過去看');
+      cx.font = `600 ${17 * sc}px Inter, "Noto Sans TC", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const tw = cx.measureText(t).width;
+      cx.fillStyle = 'rgba(255,255,255,.1)'; cx.beginPath(); cx.roundRect(W / 2 - tw / 2 - 20 * sc, H * 0.2 - 22 * sc, tw + 40 * sc, 44 * sc, 22 * sc); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,.88)'; cx.fillText(t, W / 2, H * 0.2); }
     G.looks.forEach((L, k) => poly(L.pts, k === G.looks.length - 1 ? LOOK : 'rgba(255,255,255,.75)', 3 * sc));
     G.looks.forEach((L, k) => { const x = L.c[0] * W, y = L.c[1] * H, r = 13 * sc; cx.fillStyle = '#fff'; cx.strokeStyle = LOOK; cx.lineWidth = 2.5 * sc;
       cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = LOOK; cx.font = `600 ${13 * sc}px JetBrains Mono, monospace`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(k + 1, x, y + sc); });
@@ -634,7 +650,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     try { await navigator.clipboard.writeText($('#bib').textContent); $('#copied').textContent = Lx('Copied', '已複製'); }
     catch (e) { const r = document.createRange(); r.selectNodeContents($('#bib')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = Lx('Selected, press Ctrl+C', '已選取，請按 Ctrl+C'); }
   });
-  addEventListener('langchange', () => { show(); if (G.meta) gText(); if (RJ.net) drawRace(); draw(); });
+  addEventListener('langchange', () => { show(); if (G.meta) { gText(); gDraw(); } if (RJ.net) drawRace(); draw(); });
 })();
 </script>
 
