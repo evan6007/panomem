@@ -354,7 +354,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     $$('#hdots b').forEach((b, k) => b.className = k < step ? 'on' : k === step ? (step === N ? 'hit' : 'on') : '');
   }
   // the camera follows each look, but never tilts further down than 35 degrees (nadir views are distorted)
-  const OFF_U = innerWidth > 700 ? -0.022 : 0, OFF_V = 0.022;   // frame the look right of and above the title block
+  const OFF_U = innerWidth > 700 ? -0.022 : 0, OFF_V = innerWidth > 700 ? 0.022 : 0.075;   // frame the look right of and above the title block
   const go = s => { step = s; show(); const [u, v] = V.looks[s]; aim(u + OFF_U, Math.min(v, 0.5 + 35 / 180) + OFF_V); };
   V.steps.forEach(s => ['mem', 'comp', 'pmap'].forEach(l => tex(`media/v_${l}_${s}.jpg`))); tex('media/v_true.jpg'); tex('media/v_true_plain.jpg'); V.steps.forEach(s => tex(`media/v_seen_${s}.png`));
   function size() {
