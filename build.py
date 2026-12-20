@@ -6,7 +6,7 @@ s = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
 i = s.index('<title>'); j = s.index('</style>') + len('</style>')
 head = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<meta name="description" content="PanoMem: a predictive panoramic memory for active object search with a single wrist camera.">\n'
+        '<meta name="description" content="PanoMem: panoramic memory with target-probability prediction for wrist-camera object search.">\n'
         '<link rel="icon" href="media/tku_emblem.png">\n'
         '<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n')
 out = head + s[i:j] + '\n</head>\n<body>\n' + s[j:].lstrip('\n') + '\n</body>\n</html>\n'
