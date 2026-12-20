@@ -205,6 +205,22 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 .lvtabs button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .lvtabs button[aria-pressed="true"] b { color: var(--red); }
 @media (max-width: 700px) { .lvtabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gamebox .ground { position: absolute; left: 14px; top: 12px; padding: 4px 10px; border-radius: 6px; background: rgba(10,13,18,.6); color: rgba(255,255,255,.85); font: 500 12px var(--mono); pointer-events: none; }
+.bigbtn.corner { position: absolute; right: 14px; bottom: 14px; padding: 10px 18px 10px 14px; font-size: 15px; background: rgba(255,255,255,.95); color: var(--ink); box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.bigbtn.corner:hover { background: #fff; }
+.bigbtn.corner.ready { background: var(--red); color: #fff; }
+.gdone { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,10,14,.45); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.gdone[hidden] { display: none; }
+.gdone .card { display: grid; justify-items: center; gap: 10px; padding: 22px 28px; border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: 0 12px 40px rgba(0,0,0,.35); text-align: center; max-width: 90%; }
+.gdone .card > b { font: 700 clamp(20px, 2.6vw, 28px)/1.2 var(--hd); color: var(--ink); }
+.gdone .card > span { font-size: 15px; color: var(--text); }
+/* race: big step label on each picture, replay button in the middle when both are done */
+.strip .lap { position: absolute; left: 12px; top: 10px; padding: 5px 12px; border-radius: 8px; background: rgba(10,13,18,.7); color: #fff; font: 600 clamp(14px, 1.6vw, 19px) var(--hd); pointer-events: none; }
+.strip .lap.done { background: #F5B301; color: #111; }
+.lanes { position: relative; }
+.rreplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.rreplay[hidden] { display: none; }
+.tl { opacity: .75; }
 </style>
 </head>
 <body>
@@ -227,7 +243,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
       <span><span data-l="en">Chao-Hsiang Hsiao</span><span data-l="zh">蕭兆翔</span><sup>1</sup></span><span><span data-l="en">Yin-Tien Wang</span><span data-l="zh">王銀添</span><sup>1,*</sup></span>
       <span class="aff"><img src="media/tku_emblem.png" alt="" width="34" height="34"><span><sup>1</sup><span data-l="en">Tamkang University</span><span data-l="zh">淡江大學</span> · <sup>*</sup><span data-l="en">corresponding author</span><span data-l="zh">通訊作者</span></span></span>
     </div>
-    <div class="hlinks"><a href="#race"><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a><a href="#try"><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a><span><span data-l="en">Paper · soon</span><span data-l="zh">論文 · 即將公開</span></span><span><span data-l="en">Code · soon</span><span data-l="zh">程式碼 · 即將公開</span></span></div>
+    <div class="hlinks"><a href="#try"><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a><a href="#race"><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a><span><span data-l="en">Paper · soon</span><span data-l="zh">論文 · 即將公開</span></span><span><span data-l="en">Code · soon</span><span data-l="zh">程式碼 · 即將公開</span></span></div>
   </div></div>
   <div class="drag"><span data-l="en">drag to look around</span><span data-l="zh">拖曳畫面可以環顧四周</span></div>
 </div>
@@ -235,8 +251,8 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
 <nav class="toc" id="toc" aria-label="Sections">
   <div class="tt">PanoMem</div>
   <ol>
-    <li><a href="#race"><span>01</span><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a></li>
-    <li><a href="#try"><span>02</span><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a></li>
+    <li><a href="#try"><span>01</span><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a></li>
+    <li><a href="#race"><span>02</span><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a></li>
     <li><a href="#method"><span>03</span><span data-l="en">How it works</span><span data-l="zh">方法</span></a></li>
     <li><a href="#results"><span>04</span><span data-l="en">Results</span><span data-l="zh">實驗結果</span></a></li>
     <li><a href="#why"><span>05</span><span data-l="en">Why it works</span><span data-l="zh">為什麼有效</span></a></li>
@@ -245,8 +261,21 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
   <div class="langbtn" role="group" aria-label="Language"><button data-lang="zh" aria-pressed="false">中文</button><button data-lang="en" aria-pressed="true">EN</button></div>
 </nav>
 <main>
+  <section id="try">
+    <div class="sh"><span class="n">01</span><h2><span data-l="en">Your turn</span><span data-l="zh">換你來找</span></h2></div>
+    <p class="lede"><span data-l="en">The same narrow camera and the same first look as the robot. Click to point the camera; dark parts are not seen yet. Every round puts the tape somewhere else.</span><span data-l="zh">和機器人一樣的窄視角相機、一樣的第一眼。點一下畫面，相機就轉過去；暗的地方是還沒看過的。每一局膠帶都在不同的位置。</span></p>
+    <div class="body">
+      <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas>
+        <span class="ground" id="gRound"></span>
+        <button class="bigbtn corner" id="gNew" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">New position</span><span data-l="zh">重來，換新位置</span></button>
+        <div class="gdone" id="gDone" hidden><div class="card"><b id="gDoneT"></b><span id="gDoneS"></span><button class="bigbtn" id="gAgain" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Play again, new position</span><span data-l="zh">再玩一局，換新位置</span></button></div></div>
+      </div>
+      <div class="gbar"><span id="gMsg"></span><span class="sc"><span><span data-l="en">You</span><span data-l="zh">你</span> <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span><span data-l="en">Rule</span><span data-l="zh">規則</span> <b id="gRule">–</b></span></span></div>
+    </div>
+  </section>
+
   <section id="race">
-    <div class="sh"><span class="n">01</span><h2><span data-l="en">PanoMem against a hand-made rule</span><span data-l="zh">PanoMem 與人工規則同場找膠帶</span></h2></div>
+    <div class="sh"><span class="n">02</span><h2><span data-l="en">PanoMem against a hand-made rule</span><span data-l="zh">PanoMem 與人工規則同場找膠帶</span></h2></div>
     <p class="lede"><span data-l="en">Same room, same first look, same narrow camera. The rule looks next to objects it has already seen; PanoMem predicts the whole room and looks where the tape is most likely among the parts it has not seen.</span><span data-l="zh">同一個房間、同一個起始視角、同一支窄視角相機。人工規則會往已經看過的物體旁邊找；PanoMem 先補出整個房間，再到還沒看過、最可能有膠帶的地方看。</span></p>
     <div class="body">
       <div class="pick" role="group" aria-label="Scene">
@@ -254,21 +283,12 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
         <button data-scene="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt=""><span data-l="en">Scene B</span><span data-l="zh">場景 B</span></button>
       </div>
       <div class="lanes">
-        <div><div class="lane-h"><b style="color:var(--look)">PanoMem</b><span class="key"><i class="glow"></i><span data-l="en">target probability: where PanoMem thinks the tape is</span><span data-l="zh">目標機率：PanoMem 估計膠帶可能在哪</span><i class="dash"></i><span data-l="en">next look</span><span data-l="zh">下一眼</span></span><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"></div></div>
-        <div><div class="lane-h"><b style="color:var(--rule-c)"><span data-l="en">Object rule</span><span data-l="zh">人工規則</span></b><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"></div></div>
+        <div><div class="lane-h"><b style="color:var(--look)">PanoMem</b><span class="key"><i class="glow"></i><span data-l="en">target probability: where PanoMem thinks the tape is</span><span data-l="zh">目標機率：PanoMem 估計膠帶可能在哪</span><i class="dash"></i><span data-l="en">next look</span><span data-l="zh">下一眼</span></span><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"><span class="lap" id="lapNet"></span></div></div>
+        <div><div class="lane-h"><b style="color:var(--rule-c)"><span data-l="en">Object rule</span><span data-l="zh">人工規則</span></b><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"><span class="lap" id="lapRule"></span></div></div>
+        <button class="bigbtn rreplay" id="rReplay" type="button" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">Replay</span><span data-l="zh">重播</span></button>
       </div>
       <div class="tl"><button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button><input id="raceR" type="range" min="0" max="11" value="0" step="1" aria-label="Look"><span class="t" id="raceT"></span></div>
       <p class="cap"><span data-l="en">Yellow box: the tape. Numbers: the order of the looks. Both rooms are from the test set and were never seen in training.</span><span data-l="zh">黃框是膠帶，數字是看的順序。兩個房間都來自測試集，訓練時從沒看過。</span></p>
-    </div>
-  </section>
-
-  <section id="try">
-    <div class="sh"><span class="n">02</span><h2><span data-l="en">Your turn</span><span data-l="zh">換你來找</span></h2></div>
-    <p class="lede"><span data-l="en">The same narrow camera and the same first look as the robot. Click to point the camera; dark parts are not seen yet. Every round puts the tape somewhere else.</span><span data-l="zh">和機器人一樣的窄視角相機、一樣的第一眼。點一下畫面，相機就轉過去；暗的地方是還沒看過的。每一局膠帶都在不同的位置。</span></p>
-    <div class="body">
-      <div class="gtop"><button class="bigbtn" id="gNew" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">New position</span><span data-l="zh">重來，換一個新位置</span></button><span class="ground" id="gRound"></span></div>
-      <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas></div>
-      <div class="gbar"><span id="gMsg"></span><span class="sc"><span><span data-l="en">You</span><span data-l="zh">你</span> <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span><span data-l="en">Rule</span><span data-l="zh">規則</span> <b id="gRule">–</b></span></span></div>
     </div>
   </section>
 
@@ -523,6 +543,9 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
   function gText() {
     $('#gYou').textContent = G.found >= 0 ? G.found : G.looks.length;
     $('#gRound').textContent = Lx(`round ${gRound}`, `第 ${gRound} 局`); $('#gNew').classList.toggle('ready', G.found >= 0);
+    $('#gDone').hidden = G.found < 0;
+    if (G.found >= 0) { $('#gDoneT').textContent = Lx(`You found it in ${G.found} looks`, `你看了 ${G.found} 眼找到`);
+      $('#gDoneS').textContent = Lx(`PanoMem: ${G.meta.net} looks · Rule: ${G.meta.rule} looks`, `PanoMem：${G.meta.net} 眼　人工規則：${G.meta.rule} 眼`); }
     $('#gNet').textContent = G.found >= 0 ? G.meta.net : '?'; $('#gRule').textContent = G.found >= 0 ? G.meta.rule : '?';
     $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? Lx('Keep looking.', '繼續找。') : Lx('The first look shows no tape. Where next?', '第一眼沒看到膠帶，下一眼要看哪裡？'))
       : (G.found < G.meta.net ? Lx('Found it, and faster than PanoMem. Try a new position.', '找到了，而且比 PanoMem 快。換個位置再來一局。') : G.found === G.meta.net ? Lx('Found it, a tie with PanoMem. Try a new position.', '找到了，和 PanoMem 一樣快。換個位置再來一局。') : Lx('Found it. PanoMem was faster. Try a new position.', '找到了，不過 PanoMem 比你快。換個位置再來一局。'));
@@ -535,7 +558,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     let hit = 0, tot = 0; for (let p = 0; p < GW * GH; p++) { if (G.tape[p]) { tot++; if (m[p]) hit++; } if (m[p]) G.seen[p] = 1; }
     const pts = outline(b); G.looks.push({pts, c: [pts[24][0], Math.max(0.05, Math.min(0.95, pts[24][1]))]});
     if (hit >= Math.min(3, tot)) G.found = G.looks.length; G.hover = null; gDraw(); gText(); });
-  $('#gNew').addEventListener('click', gNew);
+  $('#gNew').addEventListener('click', gNew); $('#gAgain').addEventListener('click', gNew);
   new ResizeObserver(gSize).observe(cv); await gNew(); gSize();
 
   // ================= race =================
@@ -550,18 +573,20 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
       b.style.left = (m.cents[j][0] * 100) + '%'; b.style.top = (m.cents[j][1] * 100) + '%'; b.style.color = j === 0 ? '#6E7781' : color;
       if (j === m.found && j === k) { b.style.background = color; b.style.color = '#fff'; b.style.borderColor = color; } strip.appendChild(b); }
     cnt.textContent = k >= m.found ? Lx(`found at look ${m.found}`, `第 ${m.found} 眼找到`) : Lx(`look ${k}`, `第 ${k} 眼`); cnt.classList.toggle('done', k >= m.found);
+    const lap = strip.querySelector('.lap'); lap.textContent = k >= m.found ? Lx(`found at look ${m.found}`, `第 ${m.found} 眼找到了`) : (k === 0 ? Lx('first look', '第一眼') : Lx(`look ${k}`, `第 ${k} 眼`)); lap.classList.toggle('done', k >= m.found);
   }
   function drawRace() { raceR.value = ri; $('#raceT').textContent = Lx(`look ${ri} / ${raceR.max}`, `第 ${ri} / ${raceR.max} 眼`); lane('net', $('#imgNet'), $('#stripNet'), $('#cntNet'), LOOK); lane('rule', $('#imgRule'), $('#stripRule'), $('#cntRule'), RULE); }
   let rLoop = !reduce, rVis = false, rWait = null;
   const rStop = () => { clearInterval(rTimer); rTimer = null; clearTimeout(rWait); rWait = null; playIcon(false); };
   function rPlay() {
-    rStop(); if (ri >= +raceR.max) { ri = 0; drawRace(); } playIcon(true);
+    rStop(); $('#rReplay').hidden = true; if (ri >= +raceR.max) { ri = 0; drawRace(); } playIcon(true);
     rTimer = setInterval(() => {
-      if (ri >= +raceR.max) { rStop(); if (rLoop && rVis) rWait = setTimeout(() => { ri = 0; drawRace(); rWait = setTimeout(rPlay, 700); }, 2600); return; }
+      if (ri >= +raceR.max) { rStop(); $('#rReplay').hidden = false; if (rLoop && rVis) rWait = setTimeout(() => { ri = 0; drawRace(); rWait = setTimeout(rPlay, 700); }, 4000); return; }
       ri++; drawRace(); }, 900);
   }
   raceR.addEventListener('input', () => { rLoop = false; rStop(); ri = +raceR.value; drawRace(); });
   $('#play').addEventListener('click', () => { rLoop = false; if (rTimer) rStop(); else rPlay(); });
+  $('#rReplay').addEventListener('click', () => { ri = 0; drawRace(); rPlay(); });
   $$('[data-scene]').forEach(b => b.addEventListener('click', async () => { sTag = b.dataset.scene; press('[data-scene]', b); rStop(); await loadRace(sTag); if (rLoop) rPlay(); }));
   new IntersectionObserver(es => es.forEach(e => { rVis = e.isIntersecting; if (rVis && rLoop && !rTimer && !rWait) rPlay(); if (!rVis && rLoop) rStop(); }), {threshold: 0.35}).observe($('#race'));
   await loadRace('A');
