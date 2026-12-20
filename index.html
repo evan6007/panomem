@@ -319,7 +319,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     <div class="sh"><span class="n">04</span><h2><span data-l="en">100 rooms it has never seen</span><span data-l="zh">100 個沒看過的房間</span></h2></div>
     <div class="body">
       <div class="strip3">
-        <div><b>2.11 <small style="font-size:.5em;color:var(--muted)">vs 3.70</small></b><span><span data-l="en">mean looks to find the tape, PanoMem against the rule (50° camera)</span><span data-l="zh">找到膠帶平均要看幾眼：PanoMem 對人工規則（50° 相機）</span></span></div>
+        <div><b>2.12 <small style="font-size:.5em;color:var(--muted)">vs 3.70</small></b><span><span data-l="en">mean looks to find the tape, PanoMem against the rule (50° camera)</span><span data-l="zh">找到膠帶平均要看幾眼：PanoMem 對人工規則（50° 相機）</span></span></div>
         <div><b>31% → 5%</b><span><span data-l="en">searches that need five or more looks</span><span data-l="zh">需要看五眼以上的比例</span></span></div>
         <div><b>5 ms</b><span><span data-l="en">per decision on one RTX 3090</span><span data-l="zh">RTX 3090 上每次決策的時間</span></span></div>
       </div>
@@ -336,7 +336,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
             <tr class="ours"><td>PanoMem</td><td>2.08–2.14</td><td>88–90%</td><td>4–5%</td></tr>
           </tbody>
         </table></div>
-        <p class="cap"><span data-l="en">50° × 38° camera, 909 paired searches per row, two training seeds.</span><span data-l="zh">50° × 38° 相機，每列 909 次成對搜尋，兩個訓練種子。</span></p>
+        <p class="cap"><span data-l="en">50° × 38° camera, 909 paired searches per row, three training seeds.</span><span data-l="zh">50° × 38° 相機，每列 909 次成對搜尋，三個訓練種子。</span></p>
       </div>
       <div>
         <div class="seg" role="group" aria-label="Chart"><button data-chart="cdf" aria-pressed="true"><span data-l="en">Found within k looks</span><span data-l="zh">k 眼內找到</span></button><button data-chart="comp" aria-pressed="false"><span data-l="en">Never-seen error</span><span data-l="zh">沒看過區域的誤差</span></button></div><div class="seg" role="group" aria-label="Camera"><button data-cam="50" aria-pressed="true">50°</button><button data-cam="83" aria-pressed="false">83°</button></div>
@@ -350,7 +350,7 @@ html[lang="zh-Hant"] .lede { max-width: 40em; }
     <p class="lede"><span data-l="en">After three looks, the predicted target map puts <span class="hl">53×</span> more probability on the true tape than its area share, against 6× for the same network trained as a generator. Only 8% of a PanoMem look repeats pixels it has already seen.</span><span data-l="zh">看了三眼之後，預測的目標機率圖落在真正膠帶上的比例，是膠帶面積比例的 <span class="hl">53 倍</span>；同一個網路改成生成模型只有 6 倍。PanoMem 每一眼只有 8% 是重複看過的像素。</span></p>
     <div class="body figs">
       <img class="fig" src="media/fig_analysis.jpg" alt="Analysis panels">
-      <!-- fig_features: re-enable after the regression-model saliency re-run -->
+      <img class="fig" src="media/fig_features.jpg" alt="Features, latent prediction, saliency and target map">
     </div>
   </section>
 
