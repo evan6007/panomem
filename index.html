@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="PanoMem: one-step generative panoramic memory for active object search with a single wrist camera.">
+<meta name="description" content="PanoMem: panoramic memory and coverage-aware look selection for active object search with a single wrist camera.">
 <link rel="icon" href="media/tku_emblem.png">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>PanoMem</title>
+<script>(function(){var l=null;try{l=localStorage.getItem('pm-lang')}catch(e){}if(!l)l=/^zh/i.test(navigator.language||'')?'zh':'en';window.LANG=l;document.documentElement.lang=l==='zh'?'zh-Hant':'en';})();</script>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta property="og:title" content="PanoMem: one-step generative panoramic memory">
+<meta property="og:title" content="PanoMem: panoramic memory for active object search">
 <meta property="og:description" content="A wrist camera sees 4–12% of the room at once. PanoMem remembers every look and decides where to look next.">
 <meta property="og:image" content="https://evan6007.github.io/panomem/media/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
 /* Layout: a full-bleed live 360-degree hero (the robot searching on its own), then a white academic page:
    numbered sections, hairlines, wide media. Type: Inter Tight for headings, Inter for text, JetBrains Mono for readouts. */
 :root {
   --bg: #FFFFFF; --ink: #111418; --text: #3E4650; --muted: #6E7781; --rule: #E7E9EC; --soft: #F5F6F8;
   --red: #C8102E; --look: #E5484D; --rule-c: #2B6CE5; --teal: #12A594; --gold: #F5B301; --night: #0A0D12;
-  --hd: "Inter Tight", "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  --tx: "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --hd: "Inter Tight", "Inter", "Noto Sans TC", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --tx: "Inter", "Noto Sans TC", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   color-scheme: light;
 }
@@ -64,9 +65,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .aff { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.75); font-size: 14px; }
 .aff img { width: 34px; height: 34px; border-radius: 50%; background: #fff; padding: 2px; }
 .hlinks { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.hlinks a, .hlinks span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 14px var(--tx); text-decoration: none; }
-.hlinks a { background: #fff; color: var(--night); }
-.hlinks span { border: 1px solid rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
+.hlinks > a, .hlinks > span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 500 14px var(--tx); text-decoration: none; }
+.hlinks > a { background: #fff; color: var(--night); }
+.hlinks > span { border: 1px solid rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
 .drag { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font: 12px var(--tx); color: rgba(255,255,255,.5); pointer-events: none; }
 @media (max-width: 700px) { .hud { left: 12px; right: 12px; justify-items: stretch; } .chips { overflow-x: auto; } .vf { top: 40%; } }
 
@@ -159,6 +160,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
 .toc a { display: grid; grid-template-columns: 26px 1fr; align-items: baseline; padding: 6px 0 6px 14px; margin-left: -1px; border-left: 2px solid transparent;
   color: var(--muted); text-decoration: none; font: 500 14px/1.35 var(--tx); transition: color .2s, border-color .2s; }
 .toc a span { font: 500 11px var(--mono); color: #A3A9B1; }
+.toc a span[data-l] { font: inherit; color: inherit; }
 .toc a:hover { color: var(--ink); }
 .toc a[aria-current="true"] { color: var(--ink); border-left-color: var(--ink); }
 .toc a[aria-current="true"] span { color: var(--red); }
@@ -167,158 +169,181 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   .toc { display: block; }
   main, footer { margin-left: max(236px, calc((100vw - 1120px) / 2)); margin-right: auto; max-width: min(1120px, calc(100vw - 268px)); }
 }
+/* two languages: every visible text exists as data-l="en" and data-l="zh"; html[lang] picks one */
+html[lang="en"] [data-l="zh"], html[lang="zh-Hant"] [data-l="en"] { display: none !important; }
+html[lang="zh-Hant"] h1, html[lang="zh-Hant"] h2, html[lang="zh-Hant"] .sub { letter-spacing: 0; }
+html[lang="zh-Hant"] .lede { max-width: 40em; }
+.langbtn { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: rgba(12,15,20,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); }
+.langbtn button { border: 0; background: none; color: rgba(255,255,255,.72); padding: 5px 10px; border-radius: 7px; font: 500 13px var(--tx); cursor: pointer; }
+.langbtn button[aria-pressed="true"] { background: rgba(255,255,255,.95); color: var(--night); }
+.hero .langbtn { position: absolute; top: max(18px, env(safe-area-inset-top, 0px)); left: max(18px, env(safe-area-inset-left, 0px)); z-index: 3; }
+.toc .langbtn { margin: 18px 0 0 15px; background: var(--soft); border-color: var(--rule); }
+.toc .langbtn button { color: var(--muted); }
+.toc .langbtn button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (max-width: 700px) { .hero .langbtn { top: auto; bottom: 14px; left: auto; right: 14px; } }
+/* the race is the first thing under the hero: give it more room */
+#race .lanes { gap: 22px; }
+#race .lane-h b { font-size: 18px; }
+.gtop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 14px; }
+.bigbtn { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; padding: 12px 22px 12px 18px; background: var(--ink); color: #fff;
+  font: 600 16px var(--hd); cursor: pointer; transition: transform .15s ease, background .2s ease; }
+.bigbtn svg { width: 20px; height: 20px; }
+.bigbtn:hover { background: #2A3038; } .bigbtn:active { transform: scale(.97); }
+.bigbtn.ready { background: var(--red); }
+.ground { font: 500 13px var(--mono); color: var(--muted); }
 </style>
-
 </head>
 <body>
 <div class="hero" id="hero" aria-label="A live 360-degree view of a test room while PanoMem searches for the tape; drag to look around">
   <div class="shade"></div>
+  <div class="langbtn" role="group" aria-label="Language"><button data-lang="zh" aria-pressed="false">中文</button><button data-lang="en" aria-pressed="true">EN</button></div>
   <div class="hud">
     <div class="chips" role="group" aria-label="What to show">
-      <button data-layer="tour" aria-pressed="true">Search</button>
-      <button data-layer="mem" aria-pressed="false">Memory</button>
-      <button data-layer="comp" aria-pressed="false">Completion</button>
-      <button data-layer="pmap" aria-pressed="false">Target map</button>
+      <button data-layer="tour" aria-pressed="true"><span data-l="en">Search</span><span data-l="zh">搜尋</span></button>
+      <button data-layer="mem" aria-pressed="false"><span data-l="en">Memory</span><span data-l="zh">記憶</span></button>
+      <button data-layer="comp" aria-pressed="false"><span data-l="en">Completion</span><span data-l="zh">補全</span></button>
+      <button data-layer="pmap" aria-pressed="false"><span data-l="en">Target map</span><span data-l="zh">目標機率</span></button>
     </div>
-    <div class="readout"><span id="hstep">look 0</span><span class="dots" id="hdots"></span><button id="hplay" type="button" aria-label="Pause the tour">❚❚</button></div>
+    <div class="readout"><span id="hstep"></span><span class="dots" id="hdots"></span><button id="hplay" type="button" aria-label="Pause the tour">❚❚</button></div>
   </div>
   <div class="htxt"><div class="in">
     <h1>PanoMem</h1>
-    <div class="sub">One-step generative panoramic memory for active object search with a single wrist camera</div>
+    <div class="sub"><span data-l="en">Panoramic memory and coverage-aware look selection for active object search with a single wrist camera</span><span data-l="zh">只有一支腕部相機的機械手臂，記住看過的地方，決定下一眼看哪裡</span></div>
     <div class="who">
-      <span>Chao-Hsiang Hsiao<sup>1</sup></span><span>Yin-Tien Wang<sup>1,*</sup></span>
-      <span class="aff"><img src="media/tku_emblem.png" alt="" width="34" height="34"><span><sup>1</sup>Tamkang University · <sup>*</sup>corresponding author</span></span>
+      <span><span data-l="en">Chao-Hsiang Hsiao</span><span data-l="zh">蕭兆翔</span><sup>1</sup></span><span><span data-l="en">Yin-Tien Wang</span><span data-l="zh">王銀添</span><sup>1,*</sup></span>
+      <span class="aff"><img src="media/tku_emblem.png" alt="" width="34" height="34"><span><sup>1</sup><span data-l="en">Tamkang University</span><span data-l="zh">淡江大學</span> · <sup>*</sup><span data-l="en">corresponding author</span><span data-l="zh">通訊作者</span></span></span>
     </div>
-    <div class="hlinks"><a href="#try">Try the search</a><a href="#results">Results</a><span>Paper · soon</span><span>Code · soon</span></div>
+    <div class="hlinks"><a href="#race"><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a><a href="#try"><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a><span><span data-l="en">Paper · soon</span><span data-l="zh">論文 · 即將公開</span></span><span><span data-l="en">Code · soon</span><span data-l="zh">程式碼 · 即將公開</span></span></div>
   </div></div>
-  <div class="drag">drag to look around</div>
+  <div class="drag"><span data-l="en">drag to look around</span><span data-l="zh">拖曳畫面可以環顧四周</span></div>
 </div>
 
 <nav class="toc" id="toc" aria-label="Sections">
   <div class="tt">PanoMem</div>
   <ol>
-    <li><a href="#overview"><span>01</span>Overview</a></li>
-    <li><a href="#try"><span>02</span>Try the search</a></li>
-    <li><a href="#race"><span>03</span>Against a rule</a></li>
-    <li><a href="#results"><span>04</span>Results</a></li>
-    <li><a href="#method"><span>05</span>How it works</a></li>
-    <li><a href="#why"><span>06</span>Why it works</a></li>
-    <li><a href="#bibtex"><span>07</span>Citation</a></li>
+    <li><a href="#race"><span>01</span><span data-l="en">Watch it search</span><span data-l="zh">看它怎麼找</span></a></li>
+    <li><a href="#try"><span>02</span><span data-l="en">Try it yourself</span><span data-l="zh">自己試試看</span></a></li>
+    <li><a href="#method"><span>03</span><span data-l="en">How it works</span><span data-l="zh">方法</span></a></li>
+    <li><a href="#results"><span>04</span><span data-l="en">Results</span><span data-l="zh">實驗結果</span></a></li>
+    <li><a href="#why"><span>05</span><span data-l="en">Why it works</span><span data-l="zh">為什麼有效</span></a></li>
+    <li><a href="#bibtex"><span>06</span><span data-l="en">Citation</span><span data-l="zh">引用</span></a></li>
   </ol>
+  <div class="langbtn" role="group" aria-label="Language"><button data-lang="zh" aria-pressed="false">中文</button><button data-lang="en" aria-pressed="true">EN</button></div>
 </nav>
 <main>
-  <section id="overview">
-    <div class="sh"><span class="n">01</span><h2>A memory the arm can afford to query every look</h2></div>
-    <p class="lede">A wrist camera sees 4–12% of the room at once. PanoMem keeps every look in a world-fixed 360° panorama, imagines the rest in one network call, and turns to where the target is most likely among the pixels it has not seen.</p>
+  <section id="race">
+    <div class="sh"><span class="n">01</span><h2><span data-l="en">PanoMem against a hand-made rule</span><span data-l="zh">PanoMem 與人工規則同場找膠帶</span></h2></div>
+    <p class="lede"><span data-l="en">Same room, same first look, same narrow camera. The rule looks next to objects it has already seen; PanoMem predicts the whole room and looks where the tape is most likely among the parts it has not seen.</span><span data-l="zh">同一個房間、同一個起始視角、同一支窄視角相機。人工規則會往已經看過的物體旁邊找；PanoMem 先補出整個房間，再到還沒看過、最可能有膠帶的地方看。</span></p>
     <div class="body">
-      <div class="strip3">
-        <div><b>−0.64</b><span>looks against a hand-made rule (3.06 vs 3.70), 50° camera</span></div>
-        <div><b>31% → 16%</b><span>searches that need five or more looks</span></div>
-        <div><b>5 ms</b><span>per decision on one RTX 3090</span></div>
+      <div class="pick" role="group" aria-label="Scene">
+        <button data-scene="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt=""><span data-l="en">Scene A</span><span data-l="zh">場景 A</span></button>
+        <button data-scene="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt=""><span data-l="en">Scene B</span><span data-l="zh">場景 B</span></button>
       </div>
-      <ul class="pts">
-        <li><h3>One-step memory</h3><p>A MeanFlow generator completes the panorama and a target map in a single forward pass.</p></li>
-        <li><h3>Coverage-aware looks</h3><p>The next look counts target probability only on pixels it has not seen.</p></li>
-        <li><h3>Unseen rooms</h3><p>100 test rooms never seen in training, unknown heading, 909 paired searches.</p></li>
-      </ul>
+      <div class="lanes">
+        <div><div class="lane-h"><b style="color:var(--look)">PanoMem</b><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"></div></div>
+        <div><div class="lane-h"><b style="color:var(--rule-c)"><span data-l="en">Object rule</span><span data-l="zh">人工規則</span></b><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"></div></div>
+      </div>
+      <div class="tl"><button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button><input id="raceR" type="range" min="0" max="11" value="0" step="1" aria-label="Look"><span class="t" id="raceT"></span></div>
+      <p class="cap"><span data-l="en">Yellow box: the tape. Numbers: the order of the looks. Both rooms are from the test set and were never seen in training.</span><span data-l="zh">黃框是膠帶，數字是看的順序。兩個房間都來自測試集，訓練時從沒看過。</span></p>
     </div>
   </section>
 
   <section id="try">
-    <div class="sh"><span class="n">02</span><h2>Can you find it faster?</h2></div>
-    <p class="lede">Same narrow camera, same first look as the robot. Click to point the camera.</p>
+    <div class="sh"><span class="n">02</span><h2><span data-l="en">Your turn</span><span data-l="zh">換你來找</span></h2></div>
+    <p class="lede"><span data-l="en">The same narrow camera and the same first look as the robot. Click to point the camera; dark parts are not seen yet. Every round puts the tape somewhere else.</span><span data-l="zh">和機器人一樣的窄視角相機、一樣的第一眼。點一下畫面，相機就轉過去；暗的地方是還沒看過的。每一局膠帶都在不同的位置。</span></p>
     <div class="body">
-      <div class="pick" role="group" aria-label="Room">
-        <button data-game="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt="">Room A</button>
-        <button data-game="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt="">Room B</button>
-      </div>
+      <div class="gtop"><button class="bigbtn" id="gNew" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-l="en">New position</span><span data-l="zh">重來，換一個新位置</span></button><span class="ground" id="gRound"></span></div>
       <div class="media gamebox"><canvas id="game" aria-label="Panorama: click to look"></canvas></div>
-      <div class="gbar"><span id="gMsg">The first look shows no tape. Where next?</span><span class="sc"><span>You <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span>Rule <b id="gRule">–</b></span></span><button class="textbtn" id="gReset" type="button">Start over</button></div>
+      <div class="gbar"><span id="gMsg"></span><span class="sc"><span><span data-l="en">You</span><span data-l="zh">你</span> <b class="me" id="gYou">0</b></span><span>PanoMem <b id="gNet">–</b></span><span><span data-l="en">Rule</span><span data-l="zh">規則</span> <b id="gRule">–</b></span></span></div>
     </div>
   </section>
 
-  <section id="race">
-    <div class="sh"><span class="n">03</span><h2>PanoMem against a hand-made rule</h2></div>
-    <p class="lede">Same room, same first look. The rule looks next to objects it has already seen.</p>
-    <div class="body">
-      <div class="pick" role="group" aria-label="Scene">
-        <button data-scene="A" aria-pressed="true"><img src="media/g_A_room.jpg" alt="">Scene A</button>
-        <button data-scene="B" aria-pressed="false"><img src="media/g_B_room.jpg" alt="">Scene B</button>
+  <section id="method">
+    <div class="sh"><span class="n">03</span><h2><span data-l="en">How it works</span><span data-l="zh">方法</span></h2></div>
+    <p class="lede"><span data-l="en">Drag the divider: what the robot has seen after three looks, and the full room PanoMem predicts from it in one network call.</span><span data-l="zh">拖曳中間的分隔線：左邊是機器人看了三眼後記得的畫面，右邊是 PanoMem 一次推論補出來的整個房間。</span></p>
+    <div class="body figs">
+      <div class="cmp media" id="cmp" aria-label="Comparison of the robot memory and the PanoMem completion">
+        <img src="media/c_comp_2.jpg" alt="PanoMem completion">
+        <div class="cmp-top" id="cmpTop"><img src="media/c_mem_2.jpg" alt="Robot memory"></div>
+        <div class="cmp-h" id="cmpH" role="slider" tabindex="0" aria-label="Divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+        <span class="cmp-l"><span data-l="en">seen by the robot</span><span data-l="zh">機器人看過的</span></span><span class="cmp-r"><span data-l="en">completed by PanoMem</span><span data-l="zh">PanoMem 補出來的</span></span>
       </div>
-      <div class="lanes">
-        <div><div class="lane-h"><b style="color:var(--look)">PanoMem</b><span class="c" id="cntNet"></span></div><div class="strip media" id="stripNet"><img id="imgNet" alt="PanoMem looks"></div></div>
-        <div><div class="lane-h"><b style="color:var(--rule-c)">Object rule</b><span class="c" id="cntRule"></span></div><div class="strip media" id="stripRule"><img id="imgRule" alt="Object-rule looks"></div></div>
-      </div>
-      <div class="tl"><button class="play" id="play" type="button" aria-label="Play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button><input id="raceR" type="range" min="0" max="11" value="0" step="1" aria-label="Look"><span class="t" id="raceT"></span></div>
-      <p class="cap">Yellow box: the tape. Example scenes; averages below.</p>
+      <ul class="pts">
+        <li><h3><span data-l="en">Panoramic memory</span><span data-l="zh">環景記憶</span></h3><p><span data-l="en">Every look is pasted into a 360° panorama that stays fixed in the room.</span><span data-l="zh">每一眼都貼進固定在房間座標的 360° 環景圖。</span></p></li>
+        <li><h3><span data-l="en">One-call completion</span><span data-l="zh">一次推論補全</span></h3><p><span data-l="en">One forward pass predicts the full room and a target map. The mean map is all the next look needs, so nothing is sampled.</span><span data-l="zh">網路推論一次就補出整個房間和目標機率圖。選下一眼只需要平均的機率圖，所以不用抽樣。</span></p></li>
+        <li><h3><span data-l="en">Look where it has not looked</span><span data-l="zh">只看沒看過的地方</span></h3><p><span data-l="en">The next look counts target probability only on pixels it has not seen.</span><span data-l="zh">下一眼只計算還沒看過的像素上的目標機率。</span></p></li>
+      </ul>
+      <img class="fig" src="media/fig_flow.jpg" alt="Design flow: memory construction, panorama completion, look selection">
+      <img class="fig" src="media/fig_arch.jpg" alt="Network architecture">
     </div>
   </section>
 
   <section id="results">
-    <div class="sh"><span class="n">04</span><h2>100 rooms it has never seen</h2></div>
-    <div class="body two">
+    <div class="sh"><span class="n">04</span><h2><span data-l="en">100 rooms it has never seen</span><span data-l="zh">100 個沒看過的房間</span></h2></div>
+    <div class="body">
+      <div class="strip3">
+        <div><b>2.11 <small style="font-size:.5em;color:var(--muted)">vs 3.70</small></b><span><span data-l="en">mean looks to find the tape, PanoMem against the rule (50° camera)</span><span data-l="zh">找到膠帶平均要看幾眼：PanoMem 對人工規則（50° 相機）</span></span></div>
+        <div><b>31% → 5%</b><span><span data-l="en">searches that need five or more looks</span><span data-l="zh">需要看五眼以上的比例</span></span></div>
+        <div><b>5 ms</b><span><span data-l="en">per decision on one RTX 3090</span><span data-l="zh">RTX 3090 上每次決策的時間</span></span></div>
+      </div>
+    </div>
+    <div class="body two" style="margin-top:28px">
       <div>
         <div class="tw"><table>
-          <thead><tr><th>Method</th><th>Mean looks</th><th>≤ 3 looks</th><th>≥ 5 looks</th></tr></thead>
+          <thead><tr><th><span data-l="en">Method</span><span data-l="zh">方法</span></th><th><span data-l="en">Mean looks</span><span data-l="zh">平均眼數</span></th><th><span data-l="en">≤ 3 looks</span><span data-l="zh">三眼內找到</span></th><th><span data-l="en">≥ 5 looks</span><span data-l="zh">五眼以上</span></th></tr></thead>
           <tbody>
-            <tr><td>Random</td><td>7.86</td><td>22.9%</td><td>69.6%</td></tr>
-            <tr><td>Sweep</td><td>5.22</td><td>37.0%</td><td>51.8%</td></tr>
-            <tr><td>Layout prior</td><td>4.56</td><td>45.5%</td><td>45.3%</td></tr>
-            <tr><td>Object rule</td><td>3.70</td><td>57.5%</td><td>31.0%</td></tr>
-            <tr class="ours"><td>PanoMem</td><td>3.03–3.09</td><td>69–72%</td><td>16–17%</td></tr>
+            <tr><td><span data-l="en">Random</span><span data-l="zh">隨機</span></td><td>7.86</td><td>22.9%</td><td>69.6%</td></tr>
+            <tr><td><span data-l="en">Sweep</span><span data-l="zh">依序掃描</span></td><td>5.22</td><td>37.0%</td><td>51.8%</td></tr>
+            <tr><td><span data-l="en">Layout prior</span><span data-l="zh">位置先驗</span></td><td>4.56</td><td>45.5%</td><td>45.3%</td></tr>
+            <tr><td><span data-l="en">Object rule</span><span data-l="zh">人工規則</span></td><td>3.70</td><td>57.5%</td><td>31.0%</td></tr>
+            <tr class="ours"><td>PanoMem</td><td>2.08–2.14</td><td>88–90%</td><td>4–5%</td></tr>
           </tbody>
         </table></div>
-        <p class="cap">50° × 38° camera, 909 paired searches per row, two training seeds.</p>
+        <p class="cap"><span data-l="en">50° × 38° camera, 909 paired searches per row, two training seeds.</span><span data-l="zh">50° × 38° 相機，每列 909 次成對搜尋，兩個訓練種子。</span></p>
       </div>
       <div>
-        <div class="seg" role="group" aria-label="Chart"><button data-chart="cdf" aria-pressed="true">Found within k looks</button><button data-chart="comp" aria-pressed="false">Never-seen error</button></div><div class="seg" role="group" aria-label="Camera"><button data-cam="50" aria-pressed="true">50°</button><button data-cam="83" aria-pressed="false">83°</button></div>
+        <div class="seg" role="group" aria-label="Chart"><button data-chart="cdf" aria-pressed="true"><span data-l="en">Found within k looks</span><span data-l="zh">k 眼內找到</span></button><button data-chart="comp" aria-pressed="false"><span data-l="en">Never-seen error</span><span data-l="zh">沒看過區域的誤差</span></button></div><div class="seg" role="group" aria-label="Camera"><button data-cam="50" aria-pressed="true">50°</button><button data-cam="83" aria-pressed="false">83°</button></div>
         <svg class="chart" id="chart" viewBox="0 0 640 330" role="img" aria-label="Result chart"></svg>
       </div>
     </div>
   </section>
 
-  <section id="method">
-    <div class="sh"><span class="n">05</span><h2>How it works</h2></div>
-    <p class="lede">Drag the divider: what the robot has seen after three looks, and the full room PanoMem draws from it in one network call.</p>
-    <div class="body figs">
-      <div class="cmp media" id="cmp" aria-label="Comparison of the robot memory and the PanoMem completion">
-        <img src="media/c_comp_3.jpg" alt="PanoMem completion">
-        <div class="cmp-top" id="cmpTop"><img src="media/c_mem_3.jpg" alt="Robot memory"></div>
-        <div class="cmp-h" id="cmpH" role="slider" tabindex="0" aria-label="Divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
-        <span class="cmp-l">seen by the robot</span><span class="cmp-r">completed by PanoMem (mean of 8 draws)</span>
-      </div>
-      <img class="fig" src="media/fig_flow.jpg" alt="Design flow: memory construction, one-step generation, look selection">
-      <img class="fig" src="media/fig_arch.jpg" alt="Network architecture">
-    </div>
-  </section>
-
   <section id="why">
-    <div class="sh"><span class="n">06</span><h2>Why it works</h2></div>
-    <p class="lede">Only <span class="hl">9%</span> of a PanoMem look repeats pixels it has already seen, against 42% for a score over the whole view, and its target map sharpens from 2.6× to 7.1× as the memory grows.</p>
+    <div class="sh"><span class="n">05</span><h2><span data-l="en">Why it works</span><span data-l="zh">為什麼有效</span></h2></div>
+    <p class="lede"><span data-l="en">After three looks, the predicted target map puts <span class="hl">53×</span> more probability on the true tape than its area share, against 6× for the same network trained as a generator. Only 8% of a PanoMem look repeats pixels it has already seen.</span><span data-l="zh">看了三眼之後，預測的目標機率圖落在真正膠帶上的比例，是膠帶面積比例的 <span class="hl">53 倍</span>；同一個網路改成生成模型只有 6 倍。PanoMem 每一眼只有 8% 是重複看過的像素。</span></p>
     <div class="body figs">
       <img class="fig" src="media/fig_analysis.jpg" alt="Analysis panels">
-      <img class="fig" src="media/fig_features.jpg" alt="Features, latent prediction, saliency and target map">
+      <!-- fig_features: re-enable after the regression-model saliency re-run -->
     </div>
   </section>
 
   <section id="bibtex">
-    <div class="sh"><span class="n">07</span><h2>Citation</h2></div>
+    <div class="sh"><span class="n">06</span><h2><span data-l="en">Citation</span><span data-l="zh">引用</span></h2></div>
     <div class="body">
       <pre id="bib">@article{hsiao2027panomem,
-  title   = {PanoMem: One-Step Generative Panoramic Memory for Active
-             Object Search with a Single Wrist Camera},
+  title   = {PanoMem: Panoramic Memory and Coverage-Aware Look Selection
+             for Active Object Search with a Single Wrist Camera},
   author  = {Hsiao, Chao-Hsiang and Wang, Yin-Tien},
   journal = {Under review},
   year    = {2027}
 }</pre>
-      <p style="margin:10px 0 0"><button class="textbtn" id="copyBib" type="button">Copy BibTeX</button> <span class="cap" id="copied" aria-live="polite"></span></p>
+      <p style="margin:10px 0 0"><button class="textbtn" id="copyBib" type="button"><span data-l="en">Copy BibTeX</span><span data-l="zh">複製 BibTeX</span></button> <span class="cap" id="copied" aria-live="polite"></span></p>
     </div>
   </section>
 </main>
-<footer><span>Department of Mechanical and Electro-Mechanical Engineering, Tamkang University, Taiwan</span><span>All scenes are rendered from the paper's test set.</span></footer>
+<footer><span><span data-l="en">Department of Mechanical and Electro-Mechanical Engineering, Tamkang University, Taiwan</span><span data-l="zh">淡江大學 機械與機電工程學系</span></span><span><span data-l="en">All scenes are rendered from the paper's test set.</span><span data-l="zh">所有畫面都來自論文的測試集。</span></span></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// language: zh / en, remembered per browser; other scripts listen for "langchange"
+(function () {
+  const btns = [...document.querySelectorAll('[data-lang]')];
+  const pick = l => { window.LANG = l; document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en';
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
+    try { localStorage.setItem('pm-lang', l); } catch (e) {} dispatchEvent(new Event('langchange')); };
+  btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.lang)));
+  pick(window.LANG || 'en');
+})();
 // section index: show after the hero, highlight the section nearest the top third of the window
 (function () {
   const toc = document.getElementById('toc'), hero = document.getElementById('hero');
@@ -337,9 +362,10 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const press = (sel, el) => $$(sel).forEach(x => x.setAttribute('aria-pressed', x === el));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const V = await (await fetch('media/viewer.json')).json();
-  const R = await (await fetch('media/res.json')).json();
+  const V = await (await fetch('media/viewer.json', {cache: 'no-cache'})).json();
+  const R = await (await fetch('media/res.json', {cache: 'no-cache'})).json();
   const LOOK = '#E5484D', RULE = '#2B6CE5';
+  const Lx = (en, zh) => window.LANG === 'zh' ? zh : en;
 
   // ================= hero: live 360-degree search =================
   const hero = $('#hero'); let layer = 'tour', step = 0, auto = !reduce, timer = null;
@@ -392,7 +418,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     const t = await tex(src); mat.uniforms.map.value = t;
     const sm = layer === 'tour' ? await tex(`media/v_seen_${step}.png`) : white;
     mat.uniforms.seenPrev.value = mat.uniforms.seen.value; mat.uniforms.seen.value = sm; fade0 = performance.now(); drawLooks();
-    $('#hstep').textContent = step === N ? `found at look ${N}` : `look ${step}`;
+    $('#hstep').textContent = step === N ? Lx(`found at look ${N}`, `第 ${N} 眼找到`) : Lx(`look ${step}`, `第 ${step} 眼`);
     $$('#hdots b').forEach((b, k) => b.className = k < step ? 'on' : k === step ? (step === N ? 'hit' : 'on') : '');
   }
   // the camera follows each look, but never tilts further down than 35 degrees (nadir views are distorted)
@@ -444,8 +470,16 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   const img = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = src; });
   const maskOf = async src => { const im = await img(src), c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, GW, GH).data, m = new Uint8Array(GW * GH); for (let p = 0; p < GW * GH; p++) m[p] = d[p * 4] > 127 ? 1 : 0; return m; };
-  async function gLoad(tag) { G.room = await img(`media/g_${tag}_room.jpg`); G.tape = await maskOf(`media/g_${tag}_tape.png`); G.first = await maskOf(`media/g_${tag}_first.png`);
-    G.meta = await (await fetch(`media/g_${tag}.json`)).json(); gReset(); }
+  // every round: a random test scene (never the same twice in a row) turned to a random heading, so the tape is somewhere new
+  const GAMES = await (await fetch('media/games.json', {cache: 'no-cache'})).json(); let gCur = null, gRound = 0;
+  const rollMask = (m, r) => { const o = new Uint8Array(GW * GH); for (let i = 0; i < GH; i++) for (let j = 0; j < GW; j++) o[i * GW + (j + r) % GW] = m[i * GW + j]; return o; };
+  async function gLoad(g, r) {
+    const im = await img(`media/g_${g.id}_room.jpg`), c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = Math.round(r / GW * im.width), cg = c.getContext('2d'); cg.drawImage(im, x, 0); cg.drawImage(im, x - im.width, 0);
+    G.room = c; G.tape = rollMask(await maskOf(`media/g_${g.id}_tape.png`), r); G.first = rollMask(await maskOf(`media/g_${g.id}_first.png`), r);
+    G.meta = {net: g.net, rule: g.rule}; gReset(); }
+  async function gNew() { const pool = GAMES.filter(g => g.id !== gCur), g = pool[Math.floor(Math.random() * pool.length)]; gCur = g.id; gRound++;
+    $('#gNew').classList.remove('ready'); await gLoad(g, Math.floor(Math.random() * GW)); }
   function gReset() { G.seen = G.first.slice(); G.looks = []; G.found = -1; G.hover = null; gDraw(); gText(); }
   function gSize() { const s = Math.min(2, devicePixelRatio); cv.width = Math.round(cv.clientWidth * s); cv.height = Math.round(cv.clientHeight * s); gDraw(); }
   const hatch = document.createElement('canvas');
@@ -477,9 +511,10 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
   }
   function gText() {
     $('#gYou').textContent = G.found >= 0 ? G.found : G.looks.length;
+    $('#gRound').textContent = Lx(`round ${gRound}`, `第 ${gRound} 局`); $('#gNew').classList.toggle('ready', G.found >= 0);
     $('#gNet').textContent = G.found >= 0 ? G.meta.net : '?'; $('#gRule').textContent = G.found >= 0 ? G.meta.rule : '?';
-    $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? 'Keep looking.' : 'The first look shows no tape. Where next?')
-      : (G.found < G.meta.net ? 'Found it, and faster than the network.' : G.found === G.meta.net ? 'Found it, a tie with the network.' : 'Found it. The network was faster.');
+    $('#gMsg').textContent = G.found < 0 ? (G.looks.length ? Lx('Keep looking.', '繼續找。') : Lx('The first look shows no tape. Where next?', '第一眼沒看到膠帶，下一眼要看哪裡？'))
+      : (G.found < G.meta.net ? Lx('Found it, and faster than PanoMem. Try a new position.', '找到了，而且比 PanoMem 快。換個位置再來一局。') : G.found === G.meta.net ? Lx('Found it, a tie with PanoMem. Try a new position.', '找到了，和 PanoMem 一樣快。換個位置再來一局。') : Lx('Found it. PanoMem was faster. Try a new position.', '找到了，不過 PanoMem 比你快。換個位置再來一局。'));
   }
   const uvOf = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
   const bOf = ([u, v]) => basis(u * 2 * Math.PI - Math.PI, Math.max(-80, Math.min(65, 90 - v * 180)) * Math.PI / 180);
@@ -489,14 +524,13 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     let hit = 0, tot = 0; for (let p = 0; p < GW * GH; p++) { if (G.tape[p]) { tot++; if (m[p]) hit++; } if (m[p]) G.seen[p] = 1; }
     const pts = outline(b); G.looks.push({pts, c: [pts[24][0], Math.max(0.05, Math.min(0.95, pts[24][1]))]});
     if (hit >= Math.min(3, tot)) G.found = G.looks.length; G.hover = null; gDraw(); gText(); });
-  $('#gReset').addEventListener('click', gReset);
-  $$('[data-game]').forEach(b => b.addEventListener('click', () => { press('[data-game]', b); gLoad(b.dataset.game); }));
-  new ResizeObserver(gSize).observe(cv); await gLoad('A'); gSize();
+  $('#gNew').addEventListener('click', gNew);
+  new ResizeObserver(gSize).observe(cv); await gNew(); gSize();
 
   // ================= race =================
   let sTag = 'A', RJ = {}, ri = 0, rTimer = null; const raceR = $('#raceR');
   const playIcon = on => $('#play').innerHTML = on ? '<svg viewBox="0 0 14 14"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
-  async function loadRace(tag) { RJ = await (await fetch(`media/race_${tag}.json`)).json(); raceR.max = Math.max(RJ.net.n, RJ.rule.n) - 1; ri = 0; drawRace();
+  async function loadRace(tag) { RJ = await (await fetch(`media/race_${tag}.json`, {cache: 'no-cache'})).json(); raceR.max = Math.max(RJ.net.n, RJ.rule.n) - 1; ri = 0; drawRace();
     for (const who of ['net', 'rule']) for (let k = 0; k < RJ[who].n; k++) img(`media/r_${tag}_${who}_${k}.jpg`); }
   function lane(who, el, strip, cnt, color) {
     const m = RJ[who], k = Math.min(ri, m.n - 1); el.src = `media/r_${sTag}_${who}_${k}.jpg`;
@@ -504,32 +538,37 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     for (let j = 0; j <= k; j++) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = j;
       b.style.left = (m.cents[j][0] * 100) + '%'; b.style.top = (m.cents[j][1] * 100) + '%'; b.style.color = j === 0 ? '#6E7781' : color;
       if (j === m.found && j === k) { b.style.background = color; b.style.color = '#fff'; b.style.borderColor = color; } strip.appendChild(b); }
-    cnt.textContent = k >= m.found ? `found at look ${m.found}` : `look ${k}`; cnt.classList.toggle('done', k >= m.found);
+    cnt.textContent = k >= m.found ? Lx(`found at look ${m.found}`, `第 ${m.found} 眼找到`) : Lx(`look ${k}`, `第 ${k} 眼`); cnt.classList.toggle('done', k >= m.found);
   }
-  function drawRace() { raceR.value = ri; $('#raceT').textContent = `look ${ri} / ${raceR.max}`; lane('net', $('#imgNet'), $('#stripNet'), $('#cntNet'), LOOK); lane('rule', $('#imgRule'), $('#stripRule'), $('#cntRule'), RULE); }
-  raceR.addEventListener('input', () => { ri = +raceR.value; drawRace(); });
-  $('#play').addEventListener('click', () => {
-    if (rTimer) { clearInterval(rTimer); rTimer = null; playIcon(false); return; }
-    if (ri >= +raceR.max) ri = 0; playIcon(true);
-    rTimer = setInterval(() => { if (ri >= +raceR.max) { clearInterval(rTimer); rTimer = null; playIcon(false); return; } ri++; drawRace(); }, 850);
-  });
-  $$('[data-scene]').forEach(b => b.addEventListener('click', () => { sTag = b.dataset.scene; press('[data-scene]', b); clearInterval(rTimer); rTimer = null; playIcon(false); loadRace(sTag); }));
+  function drawRace() { raceR.value = ri; $('#raceT').textContent = Lx(`look ${ri} / ${raceR.max}`, `第 ${ri} / ${raceR.max} 眼`); lane('net', $('#imgNet'), $('#stripNet'), $('#cntNet'), LOOK); lane('rule', $('#imgRule'), $('#stripRule'), $('#cntRule'), RULE); }
+  let rLoop = !reduce, rVis = false, rWait = null;
+  const rStop = () => { clearInterval(rTimer); rTimer = null; clearTimeout(rWait); rWait = null; playIcon(false); };
+  function rPlay() {
+    rStop(); if (ri >= +raceR.max) { ri = 0; drawRace(); } playIcon(true);
+    rTimer = setInterval(() => {
+      if (ri >= +raceR.max) { rStop(); if (rLoop && rVis) rWait = setTimeout(() => { ri = 0; drawRace(); rWait = setTimeout(rPlay, 700); }, 2600); return; }
+      ri++; drawRace(); }, 900);
+  }
+  raceR.addEventListener('input', () => { rLoop = false; rStop(); ri = +raceR.value; drawRace(); });
+  $('#play').addEventListener('click', () => { rLoop = false; if (rTimer) rStop(); else rPlay(); });
+  $$('[data-scene]').forEach(b => b.addEventListener('click', async () => { sTag = b.dataset.scene; press('[data-scene]', b); rStop(); await loadRace(sTag); if (rLoop) rPlay(); }));
+  new IntersectionObserver(es => es.forEach(e => { rVis = e.isIntersecting; if (rVis && rLoop && !rTimer && !rWait) rPlay(); if (!rVis && rLoop) rStop(); }), {threshold: 0.35}).observe($('#race'));
   await loadRace('A');
 
   // ================= chart =================
   let chart = 'cdf', camK = '50';
-  const SER = { cdf: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#E8A33D'], ['rule', 'Object rule', RULE], ['prior', 'Layout prior', '#9AA2AC'], ['sweep', 'Sweep', '#C9CED4']],
-                comp: [['ours', 'PanoMem', LOOK], ['nomem', 'w/o memory', '#E8A33D'], ['mean', 'Mean panorama', '#9AA2AC']] };
+  const SER = () => ({ cdf: [['ours', 'PanoMem', LOOK], ['gen', Lx('MeanFlow variant', '生成模型版本'), '#7C3AED'], ['nomem', Lx('w/o memory', '無記憶'), '#E8A33D'], ['rule', Lx('Object rule', '人工規則'), RULE], ['prior', Lx('Layout prior', '位置先驗'), '#9AA2AC'], ['sweep', Lx('Sweep', '依序掃描'), '#C9CED4']],
+                comp: [['ours', 'PanoMem', LOOK], ['gen', Lx('MeanFlow variant', '生成模型版本'), '#7C3AED'], ['nomem', Lx('w/o memory', '無記憶'), '#E8A33D'], ['mean', Lx('Mean panorama', '平均環景'), '#9AA2AC']] });
   function draw() {
-    const W = 640, H = 330, L = 46, Rr = 128, T = 18, B = 42, D = R[camK];
+    const W = 640, H = 330, L = 46, Rr = 150, T = 18, B = 42, D = R[camK];
     const xs = chart === 'cdf' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : D.comp.K;
-    const [x0, x1] = chart === 'cdf' ? [1, 11] : [0, 12.5], [y0, y1] = chart === 'cdf' ? [0, 100] : [18, 36];
+    const [x0, x1] = chart === 'cdf' ? [1, 11] : [0, 12.5], [y0, y1] = chart === 'cdf' ? [0, 100] : [14, 36];
     const X = v => L + (v - x0) / (x1 - x0) * (W - L - Rr), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
     let s = '';
-    (chart === 'cdf' ? [0, 25, 50, 75, 100] : [20, 25, 30, 35]).forEach(v => { s += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EDEFF2"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}${chart === 'cdf' ? '%' : ''}</text>`; });
+    (chart === 'cdf' ? [0, 25, 50, 75, 100] : [15, 20, 25, 30, 35]).forEach(v => { s += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#EDEFF2"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}${chart === 'cdf' ? '%' : ''}</text>`; });
     xs.forEach(v => { s += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${v}</text>`; });
-    s += `<text x="${(L + W - Rr) / 2}" y="${H - 4}" text-anchor="middle">${chart === 'cdf' ? 'looks allowed' : 'looks taken'}</text>`;
-    SER[chart].forEach(([k, nm, c], idx) => {
+    s += `<text x="${(L + W - Rr) / 2}" y="${H - 4}" text-anchor="middle">${chart === 'cdf' ? Lx('looks allowed', '允許的眼數') : Lx('looks taken', '已看的眼數')}</text>`;
+    SER()[chart].forEach(([k, nm, c], idx) => {
       const ys = chart === 'cdf' ? D.cdf[k] : D.comp[k]; if (!ys) return;
       const pts = xs.map((v, j) => [X(v), Y(ys[j])]); let len = 0; for (let j = 1; j < pts.length; j++) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
       s += `<polyline class="ln" style="--len:${len.toFixed(0)}" fill="none" stroke="${c}" stroke-width="${k === 'ours' ? 3 : 2}" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p => p.map(q => q.toFixed(1)).join(',')).join(' ')}"/>`;
@@ -553,9 +592,10 @@ footer { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-are
     set(0.5); }
 
   $('#copyBib').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText($('#bib').textContent); $('#copied').textContent = 'Copied'; }
-    catch (e) { const r = document.createRange(); r.selectNodeContents($('#bib')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = 'Selected, press Ctrl+C'; }
+    try { await navigator.clipboard.writeText($('#bib').textContent); $('#copied').textContent = Lx('Copied', '已複製'); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($('#bib')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('#copied').textContent = Lx('Selected, press Ctrl+C', '已選取，請按 Ctrl+C'); }
   });
+  addEventListener('langchange', () => { show(); if (G.meta) gText(); if (RJ.net) drawRace(); draw(); });
 })();
 </script>
 
